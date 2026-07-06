@@ -1,0 +1,1266 @@
+{
+  "date_start": "2026-06-16 00:18:00",
+  "date_end": "2026-07-06 15:01:00",
+  "lot_size": 0.2,
+  "windows": {
+    "Asian": "04:00-10:00 IST",
+    "London": "13:00-00:00 IST"
+  },
+  "current": {
+    "params": {
+      "sma": 75,
+      "tp": 400.0,
+      "sl": 150.0,
+      "trail": 0.0,
+      "cooldown": 40.0
+    },
+    "combined": {
+      "trades": 152,
+      "wins": 54,
+      "losses": 98,
+      "win_rate": 35.53,
+      "net_pnl": 924.0,
+      "final_capital": 1924.0,
+      "gross_profit": 4158.0,
+      "gross_loss": -3234.0,
+      "profit_factor": 1.29,
+      "expectancy": 6.08,
+      "max_drawdown": 495.0
+    },
+    "Asian_0400_1000": {
+      "trades": 56,
+      "wins": 17,
+      "losses": 39,
+      "win_rate": 30.36,
+      "net_pnl": 22.0,
+      "final_capital": 1022.0,
+      "gross_profit": 1309.0,
+      "gross_loss": -1287.0,
+      "profit_factor": 1.02,
+      "expectancy": 0.39,
+      "max_drawdown": 374.0
+    },
+    "London_1300_0000": {
+      "trades": 96,
+      "wins": 37,
+      "losses": 59,
+      "win_rate": 38.54,
+      "net_pnl": 902.0,
+      "final_capital": 1902.0,
+      "gross_profit": 2849.0,
+      "gross_loss": -1947.0,
+      "profit_factor": 1.46,
+      "expectancy": 9.4,
+      "max_drawdown": 286.0
+    }
+  },
+  "best_combined": [
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 99,
+        "wins": 25,
+        "losses": 74,
+        "win_rate": 25.25,
+        "net_pnl": 1483.0,
+        "final_capital": 2483.0,
+        "gross_profit": 3925.0,
+        "gross_loss": -2442.0,
+        "profit_factor": 1.61,
+        "expectancy": 14.98,
+        "max_drawdown": 478.0
+      },
+      "Asian_0400_1000": {
+        "trades": 47,
+        "wins": 10,
+        "losses": 37,
+        "win_rate": 21.28,
+        "net_pnl": 349.0,
+        "final_capital": 1349.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.29,
+        "expectancy": 7.43,
+        "max_drawdown": 643.0
+      },
+      "London_1300_0000": {
+        "trades": 52,
+        "wins": 15,
+        "losses": 37,
+        "win_rate": 28.85,
+        "net_pnl": 1134.0,
+        "final_capital": 2134.0,
+        "gross_profit": 2355.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.93,
+        "expectancy": 21.81,
+        "max_drawdown": 132.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 99,
+        "wins": 24,
+        "losses": 75,
+        "win_rate": 24.24,
+        "net_pnl": 1293.0,
+        "final_capital": 2293.0,
+        "gross_profit": 3768.0,
+        "gross_loss": -2475.0,
+        "profit_factor": 1.52,
+        "expectancy": 13.06,
+        "max_drawdown": 503.0
+      },
+      "Asian_0400_1000": {
+        "trades": 41,
+        "wins": 10,
+        "losses": 31,
+        "win_rate": 24.39,
+        "net_pnl": 547.0,
+        "final_capital": 1547.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1023.0,
+        "profit_factor": 1.53,
+        "expectancy": 13.34,
+        "max_drawdown": 330.0
+      },
+      "London_1300_0000": {
+        "trades": 58,
+        "wins": 14,
+        "losses": 44,
+        "win_rate": 24.14,
+        "net_pnl": 746.0,
+        "final_capital": 1746.0,
+        "gross_profit": 2198.0,
+        "gross_loss": -1452.0,
+        "profit_factor": 1.51,
+        "expectancy": 12.86,
+        "max_drawdown": 239.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 131,
+        "wins": 29,
+        "losses": 102,
+        "win_rate": 22.14,
+        "net_pnl": 1187.0,
+        "final_capital": 2187.0,
+        "gross_profit": 4553.0,
+        "gross_loss": -3366.0,
+        "profit_factor": 1.35,
+        "expectancy": 9.06,
+        "max_drawdown": 1105.0
+      },
+      "Asian_0400_1000": {
+        "trades": 49,
+        "wins": 9,
+        "losses": 40,
+        "win_rate": 18.37,
+        "net_pnl": 93.0,
+        "final_capital": 1093.0,
+        "gross_profit": 1413.0,
+        "gross_loss": -1320.0,
+        "profit_factor": 1.07,
+        "expectancy": 1.9,
+        "max_drawdown": 808.0
+      },
+      "London_1300_0000": {
+        "trades": 82,
+        "wins": 20,
+        "losses": 62,
+        "win_rate": 24.39,
+        "net_pnl": 1094.0,
+        "final_capital": 2094.0,
+        "gross_profit": 3140.0,
+        "gross_loss": -2046.0,
+        "profit_factor": 1.53,
+        "expectancy": 13.34,
+        "max_drawdown": 511.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 137,
+        "wins": 30,
+        "losses": 107,
+        "win_rate": 21.9,
+        "net_pnl": 1179.0,
+        "final_capital": 2179.0,
+        "gross_profit": 4710.0,
+        "gross_loss": -3531.0,
+        "profit_factor": 1.33,
+        "expectancy": 8.61,
+        "max_drawdown": 634.0
+      },
+      "Asian_0400_1000": {
+        "trades": 60,
+        "wins": 10,
+        "losses": 50,
+        "win_rate": 16.67,
+        "net_pnl": -80.0,
+        "final_capital": 920.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1650.0,
+        "profit_factor": 0.95,
+        "expectancy": -1.33,
+        "max_drawdown": 882.0
+      },
+      "London_1300_0000": {
+        "trades": 77,
+        "wins": 20,
+        "losses": 57,
+        "win_rate": 25.97,
+        "net_pnl": 1259.0,
+        "final_capital": 2259.0,
+        "gross_profit": 3140.0,
+        "gross_loss": -1881.0,
+        "profit_factor": 1.67,
+        "expectancy": 16.35,
+        "max_drawdown": 297.0
+      }
+    },
+    {
+      "params": {
+        "sma": 50,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 120
+      },
+      "combined": {
+        "trades": 100,
+        "wins": 19,
+        "losses": 81,
+        "win_rate": 19.0,
+        "net_pnl": 1120.0,
+        "final_capital": 2120.0,
+        "gross_profit": 2983.0,
+        "gross_loss": -1863.0,
+        "profit_factor": 1.6,
+        "expectancy": 11.2,
+        "max_drawdown": 391.0
+      },
+      "Asian_0400_1000": {
+        "trades": 43,
+        "wins": 8,
+        "losses": 35,
+        "win_rate": 18.6,
+        "net_pnl": 451.0,
+        "final_capital": 1451.0,
+        "gross_profit": 1256.0,
+        "gross_loss": -805.0,
+        "profit_factor": 1.56,
+        "expectancy": 10.49,
+        "max_drawdown": 234.0
+      },
+      "London_1300_0000": {
+        "trades": 57,
+        "wins": 11,
+        "losses": 46,
+        "win_rate": 19.3,
+        "net_pnl": 669.0,
+        "final_capital": 1669.0,
+        "gross_profit": 1727.0,
+        "gross_loss": -1058.0,
+        "profit_factor": 1.63,
+        "expectancy": 11.74,
+        "max_drawdown": 280.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 134,
+        "wins": 23,
+        "losses": 111,
+        "win_rate": 17.16,
+        "net_pnl": 1058.0,
+        "final_capital": 2058.0,
+        "gross_profit": 3611.0,
+        "gross_loss": -2553.0,
+        "profit_factor": 1.41,
+        "expectancy": 7.9,
+        "max_drawdown": 391.0
+      },
+      "Asian_0400_1000": {
+        "trades": 54,
+        "wins": 10,
+        "losses": 44,
+        "win_rate": 18.52,
+        "net_pnl": 558.0,
+        "final_capital": 1558.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1012.0,
+        "profit_factor": 1.55,
+        "expectancy": 10.33,
+        "max_drawdown": 188.0
+      },
+      "London_1300_0000": {
+        "trades": 80,
+        "wins": 13,
+        "losses": 67,
+        "win_rate": 16.25,
+        "net_pnl": 500.0,
+        "final_capital": 1500.0,
+        "gross_profit": 2041.0,
+        "gross_loss": -1541.0,
+        "profit_factor": 1.32,
+        "expectancy": 6.25,
+        "max_drawdown": 330.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 130,
+        "wins": 22,
+        "losses": 108,
+        "win_rate": 16.92,
+        "net_pnl": 970.0,
+        "final_capital": 1970.0,
+        "gross_profit": 3454.0,
+        "gross_loss": -2484.0,
+        "profit_factor": 1.39,
+        "expectancy": 7.46,
+        "max_drawdown": 449.0
+      },
+      "Asian_0400_1000": {
+        "trades": 52,
+        "wins": 8,
+        "losses": 44,
+        "win_rate": 15.38,
+        "net_pnl": 244.0,
+        "final_capital": 1244.0,
+        "gross_profit": 1256.0,
+        "gross_loss": -1012.0,
+        "profit_factor": 1.24,
+        "expectancy": 4.69,
+        "max_drawdown": 345.0
+      },
+      "London_1300_0000": {
+        "trades": 78,
+        "wins": 14,
+        "losses": 64,
+        "win_rate": 17.95,
+        "net_pnl": 726.0,
+        "final_capital": 1726.0,
+        "gross_profit": 2198.0,
+        "gross_loss": -1472.0,
+        "profit_factor": 1.49,
+        "expectancy": 9.31,
+        "max_drawdown": 234.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 400,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 152,
+        "wins": 54,
+        "losses": 98,
+        "win_rate": 35.53,
+        "net_pnl": 924.0,
+        "final_capital": 1924.0,
+        "gross_profit": 4158.0,
+        "gross_loss": -3234.0,
+        "profit_factor": 1.29,
+        "expectancy": 6.08,
+        "max_drawdown": 495.0
+      },
+      "Asian_0400_1000": {
+        "trades": 56,
+        "wins": 17,
+        "losses": 39,
+        "win_rate": 30.36,
+        "net_pnl": 22.0,
+        "final_capital": 1022.0,
+        "gross_profit": 1309.0,
+        "gross_loss": -1287.0,
+        "profit_factor": 1.02,
+        "expectancy": 0.39,
+        "max_drawdown": 374.0
+      },
+      "London_1300_0000": {
+        "trades": 96,
+        "wins": 37,
+        "losses": 59,
+        "win_rate": 38.54,
+        "net_pnl": 902.0,
+        "final_capital": 1902.0,
+        "gross_profit": 2849.0,
+        "gross_loss": -1947.0,
+        "profit_factor": 1.46,
+        "expectancy": 9.4,
+        "max_drawdown": 286.0
+      }
+    },
+    {
+      "params": {
+        "sma": 50,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 120
+      },
+      "combined": {
+        "trades": 88,
+        "wins": 20,
+        "losses": 68,
+        "win_rate": 22.73,
+        "net_pnl": 896.0,
+        "final_capital": 1896.0,
+        "gross_profit": 3140.0,
+        "gross_loss": -2244.0,
+        "profit_factor": 1.4,
+        "expectancy": 10.18,
+        "max_drawdown": 561.0
+      },
+      "Asian_0400_1000": {
+        "trades": 38,
+        "wins": 7,
+        "losses": 31,
+        "win_rate": 18.42,
+        "net_pnl": 76.0,
+        "final_capital": 1076.0,
+        "gross_profit": 1099.0,
+        "gross_loss": -1023.0,
+        "profit_factor": 1.07,
+        "expectancy": 2.0,
+        "max_drawdown": 528.0
+      },
+      "London_1300_0000": {
+        "trades": 50,
+        "wins": 13,
+        "losses": 37,
+        "win_rate": 26.0,
+        "net_pnl": 820.0,
+        "final_capital": 1820.0,
+        "gross_profit": 2041.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.67,
+        "expectancy": 16.4,
+        "max_drawdown": 429.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 120
+      },
+      "combined": {
+        "trades": 83,
+        "wins": 19,
+        "losses": 64,
+        "win_rate": 22.89,
+        "net_pnl": 871.0,
+        "final_capital": 1871.0,
+        "gross_profit": 2983.0,
+        "gross_loss": -2112.0,
+        "profit_factor": 1.41,
+        "expectancy": 10.49,
+        "max_drawdown": 577.0
+      },
+      "Asian_0400_1000": {
+        "trades": 32,
+        "wins": 6,
+        "losses": 26,
+        "win_rate": 18.75,
+        "net_pnl": 84.0,
+        "final_capital": 1084.0,
+        "gross_profit": 942.0,
+        "gross_loss": -858.0,
+        "profit_factor": 1.1,
+        "expectancy": 2.62,
+        "max_drawdown": 470.0
+      },
+      "London_1300_0000": {
+        "trades": 51,
+        "wins": 13,
+        "losses": 38,
+        "win_rate": 25.49,
+        "net_pnl": 787.0,
+        "final_capital": 1787.0,
+        "gross_profit": 2041.0,
+        "gross_loss": -1254.0,
+        "profit_factor": 1.63,
+        "expectancy": 15.43,
+        "max_drawdown": 305.0
+      }
+    }
+  ],
+  "best_asian": [
+    {
+      "params": {
+        "sma": 50,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 138,
+        "wins": 22,
+        "losses": 116,
+        "win_rate": 15.94,
+        "net_pnl": 786.0,
+        "final_capital": 1786.0,
+        "gross_profit": 3454.0,
+        "gross_loss": -2668.0,
+        "profit_factor": 1.29,
+        "expectancy": 5.7,
+        "max_drawdown": 706.0
+      },
+      "Asian_0400_1000": {
+        "trades": 52,
+        "wins": 10,
+        "losses": 42,
+        "win_rate": 19.23,
+        "net_pnl": 604.0,
+        "final_capital": 1604.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -966.0,
+        "profit_factor": 1.63,
+        "expectancy": 11.62,
+        "max_drawdown": 372.0
+      },
+      "London_1300_0000": {
+        "trades": 86,
+        "wins": 12,
+        "losses": 74,
+        "win_rate": 13.95,
+        "net_pnl": 182.0,
+        "final_capital": 1182.0,
+        "gross_profit": 1884.0,
+        "gross_loss": -1702.0,
+        "profit_factor": 1.11,
+        "expectancy": 2.12,
+        "max_drawdown": 403.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 134,
+        "wins": 23,
+        "losses": 111,
+        "win_rate": 17.16,
+        "net_pnl": 1058.0,
+        "final_capital": 2058.0,
+        "gross_profit": 3611.0,
+        "gross_loss": -2553.0,
+        "profit_factor": 1.41,
+        "expectancy": 7.9,
+        "max_drawdown": 391.0
+      },
+      "Asian_0400_1000": {
+        "trades": 54,
+        "wins": 10,
+        "losses": 44,
+        "win_rate": 18.52,
+        "net_pnl": 558.0,
+        "final_capital": 1558.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1012.0,
+        "profit_factor": 1.55,
+        "expectancy": 10.33,
+        "max_drawdown": 188.0
+      },
+      "London_1300_0000": {
+        "trades": 80,
+        "wins": 13,
+        "losses": 67,
+        "win_rate": 16.25,
+        "net_pnl": 500.0,
+        "final_capital": 1500.0,
+        "gross_profit": 2041.0,
+        "gross_loss": -1541.0,
+        "profit_factor": 1.32,
+        "expectancy": 6.25,
+        "max_drawdown": 330.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 99,
+        "wins": 24,
+        "losses": 75,
+        "win_rate": 24.24,
+        "net_pnl": 1293.0,
+        "final_capital": 2293.0,
+        "gross_profit": 3768.0,
+        "gross_loss": -2475.0,
+        "profit_factor": 1.52,
+        "expectancy": 13.06,
+        "max_drawdown": 503.0
+      },
+      "Asian_0400_1000": {
+        "trades": 41,
+        "wins": 10,
+        "losses": 31,
+        "win_rate": 24.39,
+        "net_pnl": 547.0,
+        "final_capital": 1547.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1023.0,
+        "profit_factor": 1.53,
+        "expectancy": 13.34,
+        "max_drawdown": 330.0
+      },
+      "London_1300_0000": {
+        "trades": 58,
+        "wins": 14,
+        "losses": 44,
+        "win_rate": 24.14,
+        "net_pnl": 746.0,
+        "final_capital": 1746.0,
+        "gross_profit": 2198.0,
+        "gross_loss": -1452.0,
+        "profit_factor": 1.51,
+        "expectancy": 12.86,
+        "max_drawdown": 239.0
+      }
+    },
+    {
+      "params": {
+        "sma": 50,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 120
+      },
+      "combined": {
+        "trades": 100,
+        "wins": 19,
+        "losses": 81,
+        "win_rate": 19.0,
+        "net_pnl": 1120.0,
+        "final_capital": 2120.0,
+        "gross_profit": 2983.0,
+        "gross_loss": -1863.0,
+        "profit_factor": 1.6,
+        "expectancy": 11.2,
+        "max_drawdown": 391.0
+      },
+      "Asian_0400_1000": {
+        "trades": 43,
+        "wins": 8,
+        "losses": 35,
+        "win_rate": 18.6,
+        "net_pnl": 451.0,
+        "final_capital": 1451.0,
+        "gross_profit": 1256.0,
+        "gross_loss": -805.0,
+        "profit_factor": 1.56,
+        "expectancy": 10.49,
+        "max_drawdown": 234.0
+      },
+      "London_1300_0000": {
+        "trades": 57,
+        "wins": 11,
+        "losses": 46,
+        "win_rate": 19.3,
+        "net_pnl": 669.0,
+        "final_capital": 1669.0,
+        "gross_profit": 1727.0,
+        "gross_loss": -1058.0,
+        "profit_factor": 1.63,
+        "expectancy": 11.74,
+        "max_drawdown": 280.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 99,
+        "wins": 25,
+        "losses": 74,
+        "win_rate": 25.25,
+        "net_pnl": 1483.0,
+        "final_capital": 2483.0,
+        "gross_profit": 3925.0,
+        "gross_loss": -2442.0,
+        "profit_factor": 1.61,
+        "expectancy": 14.98,
+        "max_drawdown": 478.0
+      },
+      "Asian_0400_1000": {
+        "trades": 47,
+        "wins": 10,
+        "losses": 37,
+        "win_rate": 21.28,
+        "net_pnl": 349.0,
+        "final_capital": 1349.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.29,
+        "expectancy": 7.43,
+        "max_drawdown": 643.0
+      },
+      "London_1300_0000": {
+        "trades": 52,
+        "wins": 15,
+        "losses": 37,
+        "win_rate": 28.85,
+        "net_pnl": 1134.0,
+        "final_capital": 2134.0,
+        "gross_profit": 2355.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.93,
+        "expectancy": 21.81,
+        "max_drawdown": 132.0
+      }
+    }
+  ],
+  "best_london": [
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 137,
+        "wins": 30,
+        "losses": 107,
+        "win_rate": 21.9,
+        "net_pnl": 1179.0,
+        "final_capital": 2179.0,
+        "gross_profit": 4710.0,
+        "gross_loss": -3531.0,
+        "profit_factor": 1.33,
+        "expectancy": 8.61,
+        "max_drawdown": 634.0
+      },
+      "Asian_0400_1000": {
+        "trades": 60,
+        "wins": 10,
+        "losses": 50,
+        "win_rate": 16.67,
+        "net_pnl": -80.0,
+        "final_capital": 920.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1650.0,
+        "profit_factor": 0.95,
+        "expectancy": -1.33,
+        "max_drawdown": 882.0
+      },
+      "London_1300_0000": {
+        "trades": 77,
+        "wins": 20,
+        "losses": 57,
+        "win_rate": 25.97,
+        "net_pnl": 1259.0,
+        "final_capital": 2259.0,
+        "gross_profit": 3140.0,
+        "gross_loss": -1881.0,
+        "profit_factor": 1.67,
+        "expectancy": 16.35,
+        "max_drawdown": 297.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 99,
+        "wins": 25,
+        "losses": 74,
+        "win_rate": 25.25,
+        "net_pnl": 1483.0,
+        "final_capital": 2483.0,
+        "gross_profit": 3925.0,
+        "gross_loss": -2442.0,
+        "profit_factor": 1.61,
+        "expectancy": 14.98,
+        "max_drawdown": 478.0
+      },
+      "Asian_0400_1000": {
+        "trades": 47,
+        "wins": 10,
+        "losses": 37,
+        "win_rate": 21.28,
+        "net_pnl": 349.0,
+        "final_capital": 1349.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.29,
+        "expectancy": 7.43,
+        "max_drawdown": 643.0
+      },
+      "London_1300_0000": {
+        "trades": 52,
+        "wins": 15,
+        "losses": 37,
+        "win_rate": 28.85,
+        "net_pnl": 1134.0,
+        "final_capital": 2134.0,
+        "gross_profit": 2355.0,
+        "gross_loss": -1221.0,
+        "profit_factor": 1.93,
+        "expectancy": 21.81,
+        "max_drawdown": 132.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 800,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 131,
+        "wins": 29,
+        "losses": 102,
+        "win_rate": 22.14,
+        "net_pnl": 1187.0,
+        "final_capital": 2187.0,
+        "gross_profit": 4553.0,
+        "gross_loss": -3366.0,
+        "profit_factor": 1.35,
+        "expectancy": 9.06,
+        "max_drawdown": 1105.0
+      },
+      "Asian_0400_1000": {
+        "trades": 49,
+        "wins": 9,
+        "losses": 40,
+        "win_rate": 18.37,
+        "net_pnl": 93.0,
+        "final_capital": 1093.0,
+        "gross_profit": 1413.0,
+        "gross_loss": -1320.0,
+        "profit_factor": 1.07,
+        "expectancy": 1.9,
+        "max_drawdown": 808.0
+      },
+      "London_1300_0000": {
+        "trades": 82,
+        "wins": 20,
+        "losses": 62,
+        "win_rate": 24.39,
+        "net_pnl": 1094.0,
+        "final_capital": 2094.0,
+        "gross_profit": 3140.0,
+        "gross_loss": -2046.0,
+        "profit_factor": 1.53,
+        "expectancy": 13.34,
+        "max_drawdown": 511.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 400,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 152,
+        "wins": 54,
+        "losses": 98,
+        "win_rate": 35.53,
+        "net_pnl": 924.0,
+        "final_capital": 1924.0,
+        "gross_profit": 4158.0,
+        "gross_loss": -3234.0,
+        "profit_factor": 1.29,
+        "expectancy": 6.08,
+        "max_drawdown": 495.0
+      },
+      "Asian_0400_1000": {
+        "trades": 56,
+        "wins": 17,
+        "losses": 39,
+        "win_rate": 30.36,
+        "net_pnl": 22.0,
+        "final_capital": 1022.0,
+        "gross_profit": 1309.0,
+        "gross_loss": -1287.0,
+        "profit_factor": 1.02,
+        "expectancy": 0.39,
+        "max_drawdown": 374.0
+      },
+      "London_1300_0000": {
+        "trades": 96,
+        "wins": 37,
+        "losses": 59,
+        "win_rate": 38.54,
+        "net_pnl": 902.0,
+        "final_capital": 1902.0,
+        "gross_profit": 2849.0,
+        "gross_loss": -1947.0,
+        "profit_factor": 1.46,
+        "expectancy": 9.4,
+        "max_drawdown": 286.0
+      }
+    },
+    {
+      "params": {
+        "sma": 50,
+        "tp": 400,
+        "sl": 150,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 211,
+        "wins": 67,
+        "losses": 144,
+        "win_rate": 31.75,
+        "net_pnl": 407.0,
+        "final_capital": 1407.0,
+        "gross_profit": 5159.0,
+        "gross_loss": -4752.0,
+        "profit_factor": 1.09,
+        "expectancy": 1.93,
+        "max_drawdown": 517.0
+      },
+      "Asian_0400_1000": {
+        "trades": 76,
+        "wins": 19,
+        "losses": 57,
+        "win_rate": 25.0,
+        "net_pnl": -418.0,
+        "final_capital": 582.0,
+        "gross_profit": 1463.0,
+        "gross_loss": -1881.0,
+        "profit_factor": 0.78,
+        "expectancy": -5.5,
+        "max_drawdown": 550.0
+      },
+      "London_1300_0000": {
+        "trades": 135,
+        "wins": 48,
+        "losses": 87,
+        "win_rate": 35.56,
+        "net_pnl": 825.0,
+        "final_capital": 1825.0,
+        "gross_profit": 3696.0,
+        "gross_loss": -2871.0,
+        "profit_factor": 1.29,
+        "expectancy": 6.11,
+        "max_drawdown": 363.0
+      }
+    }
+  ],
+  "worst_combined": [
+    {
+      "params": {
+        "sma": 200,
+        "tp": 400,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 127,
+        "wins": 19,
+        "losses": 108,
+        "win_rate": 14.96,
+        "net_pnl": -1021.0,
+        "final_capital": -21.0,
+        "gross_profit": 1463.0,
+        "gross_loss": -2484.0,
+        "profit_factor": 0.59,
+        "expectancy": -8.04,
+        "max_drawdown": 1129.0
+      },
+      "Asian_0400_1000": {
+        "trades": 51,
+        "wins": 8,
+        "losses": 43,
+        "win_rate": 15.69,
+        "net_pnl": -373.0,
+        "final_capital": 627.0,
+        "gross_profit": 616.0,
+        "gross_loss": -989.0,
+        "profit_factor": 0.62,
+        "expectancy": -7.31,
+        "max_drawdown": 450.0
+      },
+      "London_1300_0000": {
+        "trades": 76,
+        "wins": 11,
+        "losses": 65,
+        "win_rate": 14.47,
+        "net_pnl": -648.0,
+        "final_capital": 352.0,
+        "gross_profit": 847.0,
+        "gross_loss": -1495.0,
+        "profit_factor": 0.57,
+        "expectancy": -8.53,
+        "max_drawdown": 804.0
+      }
+    },
+    {
+      "params": {
+        "sma": 200,
+        "tp": 800,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 40
+      },
+      "combined": {
+        "trades": 112,
+        "wins": 10,
+        "losses": 102,
+        "win_rate": 8.93,
+        "net_pnl": -776.0,
+        "final_capital": 224.0,
+        "gross_profit": 1570.0,
+        "gross_loss": -2346.0,
+        "profit_factor": 0.67,
+        "expectancy": -6.93,
+        "max_drawdown": 906.0
+      },
+      "Asian_0400_1000": {
+        "trades": 47,
+        "wins": 3,
+        "losses": 44,
+        "win_rate": 6.38,
+        "net_pnl": -541.0,
+        "final_capital": 459.0,
+        "gross_profit": 471.0,
+        "gross_loss": -1012.0,
+        "profit_factor": 0.47,
+        "expectancy": -11.51,
+        "max_drawdown": 541.0
+      },
+      "London_1300_0000": {
+        "trades": 65,
+        "wins": 7,
+        "losses": 58,
+        "win_rate": 10.77,
+        "net_pnl": -235.0,
+        "final_capital": 765.0,
+        "gross_profit": 1099.0,
+        "gross_loss": -1334.0,
+        "profit_factor": 0.82,
+        "expectancy": -3.62,
+        "max_drawdown": 568.0
+      }
+    },
+    {
+      "params": {
+        "sma": 75,
+        "tp": 400,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 256,
+        "wins": 53,
+        "losses": 203,
+        "win_rate": 20.7,
+        "net_pnl": -588.0,
+        "final_capital": 412.0,
+        "gross_profit": 4081.0,
+        "gross_loss": -4669.0,
+        "profit_factor": 0.87,
+        "expectancy": -2.3,
+        "max_drawdown": 1009.0
+      },
+      "Asian_0400_1000": {
+        "trades": 92,
+        "wins": 16,
+        "losses": 76,
+        "win_rate": 17.39,
+        "net_pnl": -516.0,
+        "final_capital": 484.0,
+        "gross_profit": 1232.0,
+        "gross_loss": -1748.0,
+        "profit_factor": 0.7,
+        "expectancy": -5.61,
+        "max_drawdown": 618.0
+      },
+      "London_1300_0000": {
+        "trades": 164,
+        "wins": 37,
+        "losses": 127,
+        "win_rate": 22.56,
+        "net_pnl": -72.0,
+        "final_capital": 928.0,
+        "gross_profit": 2849.0,
+        "gross_loss": -2921.0,
+        "profit_factor": 0.98,
+        "expectancy": -0.44,
+        "max_drawdown": 489.0
+      }
+    },
+    {
+      "params": {
+        "sma": 100,
+        "tp": 400,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 0
+      },
+      "combined": {
+        "trades": 247,
+        "wins": 52,
+        "losses": 195,
+        "win_rate": 21.05,
+        "net_pnl": -481.0,
+        "final_capital": 519.0,
+        "gross_profit": 4004.0,
+        "gross_loss": -4485.0,
+        "profit_factor": 0.89,
+        "expectancy": -1.95,
+        "max_drawdown": 683.0
+      },
+      "Asian_0400_1000": {
+        "trades": 101,
+        "wins": 17,
+        "losses": 84,
+        "win_rate": 16.83,
+        "net_pnl": -623.0,
+        "final_capital": 377.0,
+        "gross_profit": 1309.0,
+        "gross_loss": -1932.0,
+        "profit_factor": 0.68,
+        "expectancy": -6.17,
+        "max_drawdown": 700.0
+      },
+      "London_1300_0000": {
+        "trades": 146,
+        "wins": 35,
+        "losses": 111,
+        "win_rate": 23.97,
+        "net_pnl": 142.0,
+        "final_capital": 1142.0,
+        "gross_profit": 2695.0,
+        "gross_loss": -2553.0,
+        "profit_factor": 1.06,
+        "expectancy": 0.97,
+        "max_drawdown": 306.0
+      }
+    },
+    {
+      "params": {
+        "sma": 200,
+        "tp": 400,
+        "sl": 100,
+        "trail": 0,
+        "cooldown": 120
+      },
+      "combined": {
+        "trades": 89,
+        "wins": 16,
+        "losses": 73,
+        "win_rate": 17.98,
+        "net_pnl": -447.0,
+        "final_capital": 553.0,
+        "gross_profit": 1232.0,
+        "gross_loss": -1679.0,
+        "profit_factor": 0.73,
+        "expectancy": -5.02,
+        "max_drawdown": 657.0
+      },
+      "Asian_0400_1000": {
+        "trades": 37,
+        "wins": 6,
+        "losses": 31,
+        "win_rate": 16.22,
+        "net_pnl": -251.0,
+        "final_capital": 749.0,
+        "gross_profit": 462.0,
+        "gross_loss": -713.0,
+        "profit_factor": 0.65,
+        "expectancy": -6.78,
+        "max_drawdown": 328.0
+      },
+      "London_1300_0000": {
+        "trades": 52,
+        "wins": 10,
+        "losses": 42,
+        "win_rate": 19.23,
+        "net_pnl": -196.0,
+        "final_capital": 804.0,
+        "gross_profit": 770.0,
+        "gross_loss": -966.0,
+        "profit_factor": 0.8,
+        "expectancy": -3.77,
+        "max_drawdown": 382.0
+      }
+    }
+  ],
+  "elapsed_seconds": 444.31
+}

@@ -1,0 +1,131 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+strategy("Kattyy Analysis Strategy", "Kattyy Analysis Strategy", 
+     overlay = true, 
+     initial_capital = 1000, 
+     default_qty_type = strategy.percent_of_equity, 
+     default_qty_value = 100, 
+     process_orders_on_close = true,
+     max_boxes_count = 500)
+// --- Groups ---
+string G_LOGIC = "Strategy Logic"
+string G_STYLE = "Visual Style"
+// --- Inputs (From your provided code) ---
+lookbackPeriodInput = input.int(20, "Breakout Lookback Period", minval = 1, group = G_LOGIC, tooltip = "Number of bars to determine high/low for breakout signals")
+rrRatioInput        = input.float(3.0, "Risk:Reward Ratio", minval = 0.1, step = 0.1, group = G_LOGIC, tooltip = "The target Reward relative to the Risk (size of the previous candle)")
+boxWidthInput       = input.int(20, "Box Width (Bars)", minval = 1, group = G_LOGIC, tooltip = "How many bars the TP/SL boxes should extend forward")
+useTrendFilter      = input.bool(true, "Use Trend Filter (EMA)", group = G_LOGIC, tooltip = "Only take Buy signals above EMA and Sell signals below EMA")
+trendPeriod         = input.int(200, "Trend EMA Period", minval = 1, group = G_LOGIC)
+bullColorInput      = input.color(color.new(#089981, 75), "Bullish TP Color", inline = "Bull", group = G_STYLE)
+bullSLColorInput    = input.color(color.new(#f23645, 75), "Bullish SL Color", inline = "Bull", group = G_STYLE)
+bearColorInput      = input.color(color.new(#f23645, 75), "Bearish TP Color", inline = "Bear", group = G_STYLE)
+bearSLColorInput    = input.color(color.new(#089981, 75), "Bearish SL Color", inline = "Bear", group = G_STYLE)
+baseZoneColorInput  = input.color(color.new(#e9d502, 60), "Base Zone Color", group = G_STYLE)
+// --- Core Logic ---
+// Trend Filter
+emaFilter = ta.ema(close, trendPeriod)
+plot(emaFilter, "Trend EMA", color = color.new(#5b9cf6, 50), linewidth = 1)
+// Identify breakout levels
+upper = ta.highest(high, lookbackPeriodInput)[1]
+lower = ta.lowest(low, lookbackPeriodInput)[1]
+// Detection
+longSignal  = ta.crossover(close, upper) and (not useTrendFilter or close > emaFilter)
+shortSignal = ta.crossunder(close, lower) and (not useTrendFilter or close < emaFilter)
+// --- Strategy Execution and Visuals ---
+if longSignal and strategy.position_size == 0
+    float entryPrice = close
+    float stopLoss   = low[1]
+    float risk       = entryPrice - stopLoss
+    
+    if risk > 0
+        float takeProfit = entryPrice + (risk * rrRatioInput)
+        
+        // Strategy Calls
+        strategy.entry("Long", strategy.long)
+        strategy.exit("Exit Long", "Long", stop = stopLoss, limit = takeProfit)
+        
+        // Base Zone
+        box.new(
+             left   = bar_index - 1, 
+             top    = high[1], 
+             right  = bar_index + 2, 
+             bottom = low[1], 
+             border_color = color.new(baseZoneColorInput, 20), 
+             bgcolor = baseZoneColorInput
+             )
+        // SL Box
+        box.new(
+             left   = bar_index, 
+             top    = entryPrice, 
+             right  = bar_index + boxWidthInput, 
+             bottom = stopLoss, 
+             border_color = color.new(bullSLColorInput, 40), 
+             bgcolor = bullSLColorInput
+             )
+        
+        // TP Box
+        box.new(
+             left   = bar_index, 
+             top    = takeProfit, 
+             right  = bar_index + boxWidthInput, 
+             bottom = entryPrice, 
+             border_color = color.new(bullColorInput, 40), 
+             bgcolor = bullColorInput
+             )
+             
+        label.new(bar_index, low, "BUY", style = label.style_label_up, color = color.new(#089981, 0), textcolor = color.white, size = size.small)
+if shortSignal and strategy.position_size == 0
+    float entryPrice = close
+    float stopLoss   = high[1]
+    float risk       = stopLoss - entryPrice
+    
+    if risk > 0
+        float takeProfit = entryPrice - (risk * rrRatioInput)
+        
+        // Strategy Calls
+        strategy.entry("Short", strategy.short)
+        strategy.exit("Exit Short", "Short", stop = stopLoss, limit = takeProfit)
+        
+        // Base Zone
+        box.new(
+             left   = bar_index - 1, 
+             top    = high[1], 
+             right  = bar_index + 2, 
+             bottom = low[1], 
+             border_color = color.new(baseZoneColorInput, 20), 
+             bgcolor = baseZoneColorInput
+             )
+        // SL Box
+        box.new(
+             left   = bar_index, 
+             top    = stopLoss, 
+             right  = bar_index + boxWidthInput, 
+             bottom = entryPrice, 
+             border_color = color.new(bearColorInput, 40), 
+             bgcolor = bearColorInput
+             )
+        
+        // TP Box
+        box.new(
+             left   = bar_index, 
+             top    = entryPrice, 
+             right  = bar_index + boxWidthInput, 
+             bottom = takeProfit, 
+             border_color = color.new(bearSLColorInput, 40), 
+             bgcolor = bearSLColorInput
+             )
+        label.new(bar_index, high, "SELL", style = label.style_label_down, color = color.new(#f23645, 0), textcolor = color.white, size = size.small)
+// Plot the levels for reference
+plot(upper, "Upper Level", color = color.new(chart.fg_color, 85), style = plot.style_linebr)
+plot(lower, "Lower Level", color = color.new(chart.fg_color, 85), style = plot.style_linebr)
+// --- Dashboard UI ---
+var table displayTable = table.new(position.top_center, 3, 1, border_width = 1, frame_color = color.black)
+var table warnTable    = table.new(position.top_left, 1, 1)
+if barstate.islast
+    // Center Dashboard
+    table.cell(displayTable, 0, 0, "TP: OPEN", bgcolor = #e9d502, text_color = color.black, text_size = size.small)
+    table.cell(displayTable, 1, 0, "SL: PREV CANDLE", bgcolor = #e9d502, text_color = color.black, text_size = size.small)
+    table.cell(displayTable, 2, 0, "INITIAL CAP: $1000", bgcolor = #5b9cf6, text_color = color.white, text_size = size.small)
+    
+    // Warning Dashboard
+    table.cell(warnTable, 0, 0, "Backtest Strategy Mode\nInitial Capital: $1000\n1. Not financial advice.\n2. Trade at your own risk.", bgcolor = #e9d502, text_color = color.black, text_size = size.small, text_halign = text.align_left)

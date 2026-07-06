@@ -1,0 +1,247 @@
+//@version=6
+strategy("EMA Cloud BTC Strategy (By Kode & Kandles)",
+     overlay=true,
+     initial_capital=10000,
+     pyramiding=0,
+     commission_type=strategy.commission.percent,
+     commission_value=0.05)
+
+//====================================================
+// INPUTS
+//====================================================
+fastEMA       = input.int(10, "Fast EMA", minval=1)
+slowEMA       = input.int(30, "Slow EMA", minval=1)
+
+useSMA        = input.bool(true, "Use SMA Filter")
+smaLength     = input.int(50, "SMA Length", minval=1)
+
+slPoints      = input.float(80.0, "Stop Loss Points", step=1)
+tpPoints      = input.float(160.0, "Take Profit Points", step=1)
+
+tradeCapital  = input.float(1000.0, "Capital Per Trade ($)", step=100)
+
+//====================================================
+// INDICATORS
+//====================================================
+emaFast = ta.ema(close, fastEMA)
+emaSlow = ta.ema(close, slowEMA)
+sma50   = ta.sma(close, smaLength)
+
+//====================================================
+// PLOTS
+//====================================================
+plot(sma50, "SMA 50", color=color.purple, linewidth=2)
+
+p1 = plot(emaFast, display=display.none)
+p2 = plot(emaSlow, display=display.none)
+
+fill(
+     p1,
+     p2,
+     color = emaFast > emaSlow
+          ? color.new(color.green, 85)
+          : color.new(color.red, 85),
+     title = "EMA Cloud"
+)
+
+//====================================================
+// SIGNALS
+//====================================================
+buySignal =
+     ta.crossover(emaFast, emaSlow) and
+     barstate.isconfirmed and
+     (not useSMA or close > sma50)
+
+sellSignal =
+     ta.crossunder(emaFast, emaSlow) and
+     barstate.isconfirmed and
+     (not useSMA or close < sma50)
+
+//====================================================
+// BOX STORAGE
+//====================================================
+var box[] tpBoxes       = array.new_box()
+var box[] slBoxes       = array.new_box()
+
+var float[] tpLevels    = array.new_float()
+var float[] slLevels    = array.new_float()
+
+var int[] tradeDirs     = array.new_int()
+var bool[] activeTrades = array.new_bool()
+
+//====================================================
+// BUY ENTRY
+//====================================================
+if buySignal
+
+    // Close opposite trade
+    strategy.close("Short")
+
+    qty = tradeCapital / close
+
+    entry = close
+    sl    = entry - slPoints
+    tp    = entry + tpPoints
+
+    strategy.entry(
+         "Long",
+         strategy.long,
+         qty = qty)
+
+    strategy.exit(
+         "Long Exit",
+         from_entry = "Long",
+         stop = sl,
+         limit = tp)
+
+    tpBox = box.new(
+         left = bar_index,
+         top = tp,
+         right = bar_index,
+         bottom = entry,
+         bgcolor = color.new(color.green, 80),
+         border_color = color.green)
+
+    slBox = box.new(
+         left = bar_index,
+         top = entry,
+         right = bar_index,
+         bottom = sl,
+         bgcolor = color.new(color.red, 80),
+         border_color = color.red)
+
+    array.push(tpBoxes, tpBox)
+    array.push(slBoxes, slBox)
+
+    array.push(tpLevels, tp)
+    array.push(slLevels, sl)
+
+    array.push(tradeDirs, 1)
+    array.push(activeTrades, true)
+
+//====================================================
+// SELL ENTRY
+//====================================================
+if sellSignal
+
+    // Close opposite trade
+    strategy.close("Long")
+
+    qty = tradeCapital / close
+
+    entry = close
+    sl    = entry + slPoints
+    tp    = entry - tpPoints
+
+    strategy.entry(
+         "Short",
+         strategy.short,
+         qty = qty)
+
+    strategy.exit(
+         "Short Exit",
+         from_entry = "Short",
+         stop = sl,
+         limit = tp)
+
+    tpBox = box.new(
+         left = bar_index,
+         top = entry,
+         right = bar_index,
+         bottom = tp,
+         bgcolor = color.new(color.green, 80),
+         border_color = color.green)
+
+    slBox = box.new(
+         left = bar_index,
+         top = sl,
+         right = bar_index,
+         bottom = entry,
+         bgcolor = color.new(color.red, 80),
+         border_color = color.red)
+
+    array.push(tpBoxes, tpBox)
+    array.push(slBoxes, slBox)
+
+    array.push(tpLevels, tp)
+    array.push(slLevels, sl)
+
+    array.push(tradeDirs, -1)
+    array.push(activeTrades, true)
+
+//====================================================
+// EXTEND BOXES UNTIL TP OR SL HIT
+//====================================================
+if array.size(tpBoxes) > 0
+
+    for i = 0 to array.size(tpBoxes) - 1
+
+        isActive = array.get(activeTrades, i)
+
+        if isActive
+
+            tpBox   = array.get(tpBoxes, i)
+            slBox   = array.get(slBoxes, i)
+
+            tpLevel = array.get(tpLevels, i)
+            slLevel = array.get(slLevels, i)
+
+            dir     = array.get(tradeDirs, i)
+
+            // Extend boxes
+            box.set_right(tpBox, bar_index)
+            box.set_right(slBox, bar_index)
+
+            // Long Trade
+            if dir == 1
+
+                tpHit = high >= tpLevel
+                slHit = low <= slLevel
+
+                if tpHit or slHit
+                    array.set(activeTrades, i, false)
+
+            // Short Trade
+            if dir == -1
+
+                tpHit = low <= tpLevel
+                slHit = high >= slLevel
+
+                if tpHit or slHit
+                    array.set(activeTrades, i, false)
+
+//====================================================
+// BUY / SELL LABELS
+//====================================================
+plotshape(
+     buySignal,
+     title = "BUY",
+     location = location.belowbar,
+     style = shape.labelup,
+     color = color.lime,
+     text = "BUY",
+     textcolor = color.black,
+     size = size.normal)
+
+plotshape(
+     sellSignal,
+     title = "SELL",
+     location = location.abovebar,
+     style = shape.labeldown,
+     color = color.red,
+     text = "SELL",
+     textcolor = color.white,
+     size = size.normal)
+
+//====================================================
+// ALERTS
+//====================================================
+alertcondition(
+     buySignal,
+     title = "BUY Alert",
+     message = "EMA Cloud BUY Signal")
+
+alertcondition(
+     sellSignal,
+     title = "SELL Alert",
+     message = "EMA Cloud SELL Signal")

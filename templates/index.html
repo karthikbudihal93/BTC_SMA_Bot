@@ -1,0 +1,2112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MT5 Algo Bot</title>
+  <style>
+    :root {
+      --bg: #030710;
+      --panel: rgba(8, 16, 29, .78);
+      --panel2: rgba(14, 28, 45, .74);
+      --panel3: rgba(18, 36, 58, .58);
+      --line: rgba(120, 210, 255, .16);
+      --text: #eef8ff;
+      --muted: #93a8bb;
+      --green: #27f59b;
+      --red: #ff5470;
+      --blue: #55d8ff;
+      --amber: #ffd36b;
+      --gold: #f6bd4a;
+      --btc: #ff9f1c;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .42);
+      --glow-blue: 0 0 22px rgba(85, 216, 255, .42);
+      --glow-gold: 0 0 24px rgba(246, 189, 74, .34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(255, 159, 28, .22), transparent 28%),
+        radial-gradient(circle at 82% 8%, rgba(85, 216, 255, .24), transparent 30%),
+        linear-gradient(145deg, #020510 0%, #07111f 46%, #030710 100%);
+      color: var(--text);
+      font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(85,216,255,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(85,216,255,.05) 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,.22));
+      animation: gridDrift 22s linear infinite;
+    }
+    .market-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .market-bg::before,
+    .market-bg::after {
+      content: "";
+      position: absolute;
+      width: 50vmax;
+      height: 50vmax;
+      border-radius: 50%;
+      filter: blur(36px);
+      opacity: .3;
+      animation: auroraFloat 16s ease-in-out infinite alternate;
+    }
+    .market-bg::before { left: -14vmax; top: 14vh; background: radial-gradient(circle, rgba(255,159,28,.34), transparent 62%); }
+    .market-bg::after { right: -18vmax; bottom: -10vmax; background: radial-gradient(circle, rgba(85,216,255,.35), transparent 62%); animation-delay: -7s; }
+    .coin-orbit {
+      position: absolute;
+      inset: auto 5vw 7vh auto;
+      width: 260px;
+      height: 260px;
+      border: 1px solid rgba(246,189,74,.2);
+      border-radius: 50%;
+      box-shadow: inset 0 0 28px rgba(246,189,74,.09);
+      animation: orbitSpin 18s linear infinite;
+    }
+    .coin-orbit::before,
+    .coin-orbit::after {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      font-weight: 900;
+      letter-spacing: .02em;
+      backdrop-filter: blur(10px);
+    }
+    .coin-orbit::before {
+      content: "BTC";
+      left: 13px;
+      top: 26px;
+      color: #201200;
+      background: linear-gradient(135deg, #ffb12f, #ffe08a);
+      box-shadow: var(--glow-gold);
+    }
+    .coin-orbit::after {
+      content: "XAU";
+      right: 8px;
+      bottom: 34px;
+      color: #06111b;
+      background: linear-gradient(135deg, #fff3b8, #c99426);
+      box-shadow: var(--glow-gold);
+    }
+    .ticker-rain { position: absolute; inset: 0; opacity: .42; }
+    .ticker-rain span {
+      position: absolute;
+      left: var(--x);
+      top: -8vh;
+      color: rgba(122, 231, 255, .52);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-shadow: 0 0 14px rgba(85,216,255,.5);
+      animation: tickerFall var(--d) linear infinite;
+      animation-delay: var(--delay);
+    }
+    .app { position: relative; z-index: 1; display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+    .topbar {
+      min-height: 84px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, rgba(5, 12, 24, .88), rgba(7, 24, 40, .72));
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 16px 40px rgba(0,0,0,.32);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 280px; text-transform: uppercase; }
+    .brand-logo { width: 76px; height: 76px; border-radius: 0; object-fit: contain; display: block; filter: drop-shadow(0 0 14px rgba(85,216,255,.28)); background: transparent; }
+    .brand-copy { display: grid; gap: 2px; line-height: 1; }
+    .brand-title { font-size: 22px; font-weight: 900; letter-spacing: .04em; color: #f5fbff; }
+    .brand-title .accent { color: var(--green); }
+    .brand-subtitle { color: #9fb3c7; font-size: 11px; font-weight: 700; letter-spacing: .32em; white-space: nowrap; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; background: rgba(11, 25, 42, .7); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; box-shadow: inset 0 0 18px rgba(85,216,255,.03); }
+    .pill.atr-top { color: var(--amber); border-color: rgba(255, 211, 107, .28); }
+    .pill.atr-top strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .dot.warn { background: var(--amber); }
+    .layout { display: grid; grid-template-columns: 230px 1fr; min-height: calc(100vh - 84px); }
+    .sidebar { background: rgba(5, 12, 23, .66); border-right: 1px solid var(--line); padding: 14px 0; backdrop-filter: blur(16px); }
+    .nav-title { color: rgba(147,168,187,.65); text-transform: uppercase; font-size: 11px; font-weight: 800; padding: 14px 18px 7px; letter-spacing: .12em; }
+    .nav { margin: 3px 10px; padding: 11px 14px; color: var(--muted); cursor: pointer; border-left: 3px solid transparent; border-radius: 8px; transition: .18s ease; }
+    .nav.active, .nav:hover { color: var(--text); background: linear-gradient(90deg, rgba(85,216,255,.16), rgba(255,159,28,.06)); border-left-color: var(--blue); box-shadow: inset 0 0 20px rgba(85,216,255,.06); }
+    main { padding: 18px; overflow: auto; }
+    .grid { display: grid; gap: 14px; }
+    .metrics { grid-template-columns: repeat(5, minmax(160px, 1fr)); }
+    .columns { grid-template-columns: 1.35fr .9fr; align-items: start; }
+    .card { background: linear-gradient(145deg, rgba(9, 19, 34, .84), rgba(8, 25, 38, .66)); border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); backdrop-filter: blur(18px); position: relative; overflow: hidden; }
+    .card::before, .metric::before, .signal-box::before, .journal-stat::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(120deg, rgba(85,216,255,.18), transparent 34%, rgba(246,189,74,.12));
+      opacity: .55;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      padding: 1px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .13em; }
+    .metric { background: linear-gradient(160deg, rgba(13, 31, 50, .82), rgba(9, 18, 33, .68)); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 90px; position: relative; overflow: hidden; box-shadow: 0 16px 42px rgba(0,0,0,.28); }
+    .metric:nth-child(1) { box-shadow: var(--shadow), var(--glow-blue); }
+    .metric:nth-child(4) { box-shadow: var(--shadow), var(--glow-gold); }
+    .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .sub { color: rgba(147,168,187,.78); font-size: 12px; margin-top: 4px; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    .amber { color: var(--amber); }
+    button { border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20,45,68,.86), rgba(9,22,38,.82)); color: var(--text); padding: 8px 12px; border-radius: 8px; cursor: pointer; font: inherit; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+    button:hover { border-color: rgba(85,216,255,.45); transform: translateY(-1px); box-shadow: var(--glow-blue); }
+    button.primary { color: var(--green); background: rgba(39,245,155,.12); border-color: rgba(39,245,155,.38); box-shadow: 0 0 18px rgba(39,245,155,.12); }
+    button.primary.dimmed { opacity: .5; }
+    button.danger { color: var(--red); background: rgba(255,84,112,.12); border-color: rgba(255,84,112,.35); }
+    button.blue { color: var(--blue); background: rgba(85,216,255,.12); border-color: rgba(85,216,255,.35); }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: rgba(5, 13, 24, .64); }
+    .seg button { border: 0; border-right: 1px solid var(--line); border-radius: 0; color: var(--muted); }
+    .seg button:last-child { border-right: 0; }
+    .seg button.active { color: var(--blue); background: rgba(85,216,255,.16); box-shadow: inset 0 0 18px rgba(85,216,255,.09); }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(6, 17, 30, .82); color: var(--text); font: inherit; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .field.wide { grid-column: 1 / -1; }
+    .settings-page { display: none; }
+    .settings-page.active { display: block; }
+    .settings-note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+    .settings-confirm { color: var(--green); font-size: 12px; margin-left: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 7px; border-bottom: 1px solid rgba(120,210,255,.09); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .signal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .signal-box { background: var(--panel3); border: 1px solid var(--line); border-radius: 8px; padding: 12px; position: relative; overflow: hidden; }
+    .open-position-board { display: grid; gap: 12px; }
+    .open-position-card { background: rgba(8, 19, 34, .72); border: 1px solid rgba(85,216,255,.22); border-radius: 8px; padding: 16px 18px; box-shadow: inset 0 0 24px rgba(85,216,255,.04); }
+    .open-position-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .side-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 20px; padding: 0 9px; border-radius: 999px; background: rgba(85,216,255,.15); color: var(--blue); font-size: 12px; font-weight: 800; line-height: 1; }
+    .side-badge.sell { background: rgba(255,84,112,.13); color: var(--red); }
+    .position-symbol { color: var(--muted); font-size: 13px; }
+    .position-row { display: grid; grid-template-columns: minmax(130px, 1fr) auto; gap: 14px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(120,210,255,.09); font-size: 13px; }
+    .position-row:last-child { border-bottom: 0; }
+    .position-key { color: var(--muted); }
+    .position-val { color: #e8f4ff; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+    .position-val.price { font-family: "Cascadia Mono", "Consolas", "Segoe UI", monospace; font-weight: 500; }
+    .position-val.loss { color: var(--red); }
+    .position-val.gain { color: var(--green); }
+    .position-val.muted { color: var(--muted); }
+    .position-val.note { color: var(--amber); font-family: "Segoe UI", system-ui, sans-serif; font-weight: 500; }
+    .position-empty { color: var(--muted); text-align: center; padding: 18px 0 8px; }
+    .signal-checks { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+    .signal-checks.signal-symbol-stack { grid-template-columns: 1fr; }
+    .signal-symbol-stack { display: grid; gap: 14px; margin-top: 14px; }
+    .signal-symbol-section { border: 1px solid rgba(85,216,255,.24); border-radius: 8px; padding: 12px; background: rgba(7, 18, 32, .58); }
+    .signal-symbol-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .signal-symbol-head h3 { margin: 0; font-size: 14px; color: #e8f4ff; letter-spacing: .04em; }
+    .signal-symbol-title { display: grid; gap: 3px; min-width: 0; }
+    .notify-toggle { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; white-space: nowrap; user-select: none; cursor: pointer; }
+    .notify-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .notify-slider { width: 38px; height: 20px; border-radius: 999px; border: 1px solid rgba(147,168,187,.36); background: rgba(6,17,30,.86); position: relative; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .notify-slider::after { content: ""; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; border-radius: 50%; background: var(--muted); transition: transform .18s ease, background .18s ease; }
+    .notify-toggle input:checked + .notify-slider { background: rgba(39,245,155,.16); border-color: rgba(39,245,155,.58); box-shadow: 0 0 14px rgba(39,245,155,.16); }
+    .notify-toggle input:checked + .notify-slider::after { transform: translateX(18px); background: var(--green); }
+    .notify-toggle-text { color: rgba(147,168,187,.86); font-weight: 700; letter-spacing: .03em; }
+    .signal-symbol-grid { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; }
+    .check-panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.24); }
+    .check-panel h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .check-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); }
+    .check-row:first-of-type { border-top: 0; }
+    .check-label { color: var(--muted); font-size: 12px; }
+    .check-value { text-align: right; font-size: 12px; font-weight: 700; }
+    .check-ok { color: var(--green); }
+    .check-bad { color: var(--red); }
+    .hidden { display: none !important; }
+    .journal-summary { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .journal-stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 72px; position: relative; overflow: hidden; }
+    .journal-stat .value { font-size: 20px; }
+    .journal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .calendar-title { font-weight: 700; font-size: 15px; }
+    .calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(90px, 1fr)); gap: 5px; }
+    .calendar-weekdays { color: rgba(147,168,187,.62); font-size: 11px; text-transform: uppercase; margin-bottom: 6px; text-align: center; }
+    .day-cell { min-height: 88px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); padding: 10px 12px; display: grid; align-content: space-between; }
+    .day-cell.empty { visibility: hidden; }
+    .day-cell.profit { background: linear-gradient(145deg, rgba(39,245,155,.42), rgba(21,150,140,.48)); border-color: rgba(39,245,155,.38); }
+    .day-cell.loss { background: linear-gradient(145deg, rgba(255,84,112,.44), rgba(197,42,80,.48)); border-color: rgba(255,84,112,.38); }
+    .day-num { text-align: right; color: var(--text); font-size: 12px; }
+    .day-pnl { font-weight: 800; font-size: 16px; }
+    .day-meta { font-size: 12px; }
+    .big-signal { font-size: 34px; font-weight: 800; text-transform: uppercase; }
+    .banner { display: none; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; border: 1px solid rgba(255,209,102,.35); background: rgba(255,209,102,.1); color: var(--amber); }
+    .banner.show { display: block; }
+    canvas { width: 100%; height: 300px; background: linear-gradient(180deg, rgba(4, 12, 24, .92), rgba(7, 22, 35, .86)); border: 1px solid var(--line); border-radius: 8px; box-shadow: inset 0 0 30px rgba(85,216,255,.04); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .pager { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin: 10px 0 12px; }
+    .pager .meta { color: var(--muted); font-size: 12px; margin-right: auto; }
+    .pager button.active { color: var(--blue); background: rgba(100,168,255,.15); border-color: rgba(100,168,255,.35); }
+    .result-grid { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; }
+    .news-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .impact-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    .impact-high { color: #fff; background: rgba(255,84,112,.28); border: 1px solid rgba(255,84,112,.45); }
+    .impact-medium { color: #201700; background: rgba(255,211,107,.75); border: 1px solid rgba(255,211,107,.5); }
+    .impact-low { color: var(--blue); background: rgba(85,216,255,.12); border: 1px solid rgba(85,216,255,.3); }
+    .component-list { display: flex; gap: 5px; flex-wrap: wrap; }
+    .component-chip { display: inline-flex; padding: 2px 7px; border-radius: 999px; background: rgba(85,216,255,.1); border: 1px solid rgba(85,216,255,.16); color: #cfefff; font-size: 11px; white-space: nowrap; }
+    @keyframes gridDrift {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 54px 54px, 54px 54px; }
+    }
+    @keyframes auroraFloat {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(8vw, -5vh, 0) scale(1.12); }
+    }
+    @keyframes orbitSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes tickerFall {
+      to { transform: translateY(118vh); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::before, .market-bg::before, .market-bg::after, .coin-orbit, .ticker-rain span { animation: none; }
+    }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar { align-items: flex-start; }
+      .brand { min-width: 0; }
+      .brand-logo { width: 64px; height: 64px; }
+      .brand-title { font-size: 19px; }
+      .brand-subtitle { font-size: 9px; letter-spacing: .22em; white-space: normal; }
+      .topbar-right { flex: 0 0 100%; width: 100%; margin-left: 0; align-items: center; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+      .topbar-right > * { flex: 0 0 auto; }
+      .sidebar { display: flex; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .nav-title { display: none; }
+      .nav { min-width: 130px; border-left: 0; border-bottom: 3px solid transparent; }
+      .metrics, .columns, .form-grid, .journal-summary, .calendar-weekdays, .calendar-grid, .result-grid, .signal-checks, .signal-symbol-grid { grid-template-columns: 1fr; }
+      .calendar-weekdays { display: none; }
+      .coin-orbit { width: 170px; height: 170px; opacity: .45; right: -35px; bottom: 8vh; }
+    }
+  </style>
+</head>
+<body>
+<div class="market-bg" aria-hidden="true">
+  <div class="ticker-rain">
+    <span style="--x: 7%; --d: 17s; --delay: -4s;">BTCUSD</span>
+    <span style="--x: 17%; --d: 22s; --delay: -12s;">XAUUSD</span>
+    <span style="--x: 29%; --d: 19s; --delay: -7s;">BLOCK</span>
+    <span style="--x: 44%; --d: 24s; --delay: -17s;">GOLD</span>
+    <span style="--x: 58%; --d: 18s; --delay: -2s;">HASH</span>
+    <span style="--x: 71%; --d: 23s; --delay: -13s;">CANDLE</span>
+    <span style="--x: 86%; --d: 20s; --delay: -9s;">SIGNAL</span>
+  </div>
+  <div class="coin-orbit"></div>
+</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo-cutout.png', v='20260612-cutout') }}" alt="ALGO Trading Bot logo">
+      <div class="brand-copy">
+        <div class="brand-title">ALGO<span class="accent">BOT</span></div>
+        <div class="brand-subtitle">BTC & GOLD COCKPIT</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="pill atr-top"><span id="btcAtrTopSymbol">BTCUSD ATR</span> <strong id="btcAtrTopValue">--</strong></div>
+      <div class="pill"><span>BTCUSD</span> <strong id="btcPriceTop">--</strong></div>
+      <div class="pill atr-top"><span id="xauAtrTopSymbol">XAUUSD ATR</span> <strong id="xauAtrTopValue">--</strong></div>
+      <div class="pill"><span>XAUUSD</span> <strong id="xauPriceTop">--</strong></div>
+      <div class="pill"><span class="dot" id="runDot"></span><span id="runText">Idle</span></div>
+      <div class="seg">
+        <button id="viewBtc" onclick="setView('BTCUSD')">BTC</button>
+        <button id="viewXau" onclick="setView('XAUUSD')">XAU</button>
+        <button id="viewBoth" onclick="setView('BOTH')">Both</button>
+      </div>
+      <div class="seg">
+        <button id="modePaper" onclick="setMode('paper')">Paper</button>
+        <button id="modeLive" onclick="setMode('live')">Live</button>
+      </div>
+      <button id="btn-start" class="primary" onclick="startBot()">Start</button>
+      <button class="danger" onclick="stopBot()">Stop</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="nav-title">Trading</div>
+      <div class="nav active" onclick="showPanel('dashboard', this)">Dashboard</div>
+      <div class="nav" onclick="showPanel('signals', this)">Signals</div>
+      <div class="nav" onclick="showPanel('positions', this)">Positions</div>
+      <div class="nav" onclick="showPanel('news', this)">Market News</div>
+      <div class="nav-title">Control</div>
+      <div class="nav" onclick="showPanel('settings', this)">Settings</div>
+      <div class="nav" onclick="showPanel('backtesting', this)">Backtesting</div>
+      <div class="nav" onclick="showPanel('logs', this)">Trading Journal</div>
+    </aside>
+
+    <main>
+      <div class="banner" id="banner"></div>
+
+      <section id="dashboard" class="panel active">
+        <div class="grid metrics hidden" id="multiMarketMetrics">
+          <div class="metric">
+            <div class="label">BTCUSD Ask</div>
+            <div class="value" id="btcAsk">--</div>
+            <div class="sub" id="btcBid">Bid --</div>
+            <div class="sub" id="btcSignal">Signal --</div>
+          </div>
+          <div class="metric">
+            <div class="label">XAUUSD Ask</div>
+            <div class="value" id="xauAsk">--</div>
+            <div class="sub" id="xauBid">Bid --</div>
+            <div class="sub" id="xauSignal">Signal --</div>
+          </div>
+        </div>
+        <div class="grid metrics" id="singleMarketMetrics">
+          <div class="metric">
+            <div class="label" id="dashboardAtrLabel">BTCUSDT 3m ATR10</div>
+            <div class="value amber" id="dashboardAtrValue">--</div>
+            <div class="sub" id="dashboardAtrSub">Prev ATR --</div>
+            <div class="sub" id="dashboardAtrTr">TR --</div>
+            <div class="sub" id="dashboardAtrCandle">OHLC --</div>
+          </div>
+          <div class="metric"><div class="label" id="askLabel">BTCUSD Ask</div><div class="value" id="ask">--</div><div class="sub" id="bid">Bid --</div></div>
+          <div class="metric"><div class="label">Balance</div><div class="value" id="balance">--</div><div class="sub" id="equity">Equity --</div></div>
+          <div class="metric"><div class="label">Open P/L</div><div class="value" id="profit">--</div><div class="sub" id="profitSub">Live / paper open profit</div></div>
+          <div class="metric"><div class="label">Bot Signal</div><div class="value" id="signal">--</div><div class="sub" id="reason">waiting</div></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h2>Open Position</h2>
+          <div class="open-position-board" id="openPositionBoard"></div>
+        </div>
+
+        <div class="grid columns" style="margin-top:14px">
+          <div class="card">
+            <h2>Live Chart</h2>
+            <canvas id="chart" width="900" height="300"></canvas>
+          </div>
+          <div class="card">
+            <h2>Quick Controls</h2>
+            <div class="toolbar" id="quickToolbar">
+              <button class="blue" onclick="refreshNow()">Refresh</button>
+              <button class="blue" onclick="openVantage()">Open Vantage</button>
+              <button class="primary" onclick="manualOrder('BUY')">Buy</button>
+              <button class="danger" onclick="manualOrder('SELL')">Sell</button>
+            </div>
+            <div class="signal" style="margin-top:14px">
+              <div class="signal-box"><div class="label">Strategy</div><div id="strategySig">--</div></div>
+              <div class="signal-box"><div class="label">EMA</div><div id="emaSig">--</div></div>
+              <div class="signal-box"><div class="label">RSI</div><div id="rsiSig">--</div></div>
+              <div class="signal-box"><div class="label">Paper P/L</div><div id="paperPnl">--</div></div>
+              <div class="signal-box"><div class="label">ATR</div><div id="atrPnl">--</div></div>
+              <div class="signal-box"><div class="label">ATR Gate</div><div id="atrGate">--</div></div>
+              <div class="signal-box"><div class="label">ATR Threshold</div><div id="atrThreshold">--</div></div>
+              <div class="signal-box"><div class="label">SMA Cooldown</div><div id="smaCooldown">--</div></div>
+              <div class="signal-box"><div class="label">Trailing SL</div><div id="trailingSl">--</div></div>
+              <div class="signal-box"><div class="label">Trail Ref</div><div id="trailingRef">--</div></div>
+              <div class="signal-box"><div class="label">Trail Target</div><div id="trailingTarget">--</div></div>
+              <div class="signal-box"><div class="label">Trail Status</div><div id="trailingStatus">--</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="signals" class="panel">
+        <div class="card">
+          <h2>Signal Engine</h2>
+          <div class="big-signal" id="signalBig">Neutral</div>
+          <p class="sub" id="signalDetails">Waiting for candles.</p>
+          <div class="signal-checks" id="signalChecks"></div>
+        </div>
+      </section>
+
+      <section id="positions" class="panel">
+        <div class="card">
+          <h2>Open Positions</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Volume</th><th>Open</th><th>SL</th><th>TP</th><th>ATR</th><th>P/L</th></tr></thead>
+            <tbody id="positionsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="news" class="panel">
+        <div class="card">
+          <div class="news-head">
+            <div>
+              <h2>Today Market News</h2>
+              <div class="sub" id="newsMeta">Loading IST calendar.</div>
+            </div>
+            <div class="toolbar">
+              <button class="blue" onclick="loadNews(true)">Refresh News</button>
+            </div>
+          </div>
+          <div class="journal-summary">
+            <div class="journal-stat"><div class="label">Total Events</div><div class="value" id="newsTotal">--</div></div>
+            <div class="journal-stat"><div class="label">High Impact</div><div class="value red" id="newsHigh">--</div></div>
+            <div class="journal-stat"><div class="label">Medium Impact</div><div class="value amber" id="newsMedium">--</div></div>
+            <div class="journal-stat"><div class="label">Next Event</div><div class="value" id="newsNextTime">--</div><div class="sub" id="newsNextTitle">--</div></div>
+            <div class="journal-stat"><div class="label">Source</div><div class="value" style="font-size:16px">ForexFactory</div><div class="sub" id="newsFetchedAt">--</div></div>
+          </div>
+          <table>
+            <thead><tr><th>Time IST</th><th>Impact</th><th>Currency</th><th>News</th><th>Actual</th><th>Forecast</th><th>Previous</th><th>Impacted Components</th></tr></thead>
+            <tbody id="newsBody"><tr><td colspan="8" class="sub">Loading today news</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="settings" class="panel">
+        <div class="card">
+          <h2>Bot Settings</h2>
+          <div class="form-grid">
+            <div class="field wide">
+              <label>Strategy</label>
+              <div class="seg">
+                <button id="strategyEma" onclick="setStrategy('ema')">EMA / RSI</button>
+                <button id="strategyKattyy" onclick="setStrategy('kattyy')">Python / Kattyy</button>
+                <button id="strategyCodex" onclick="setStrategy('codex')">Codex</button>
+                <button id="strategySma50" onclick="setStrategy('sma50')">SMA50</button>
+                <button id="strategyAdaptive" onclick="setStrategy('adaptive_supertrend')">Adaptive ST</button>
+                <button id="strategyMl" onclick="setStrategy('ml')">Machine Learning</button>
+              </div>
+            </div>
+          </div>
+          <div id="commonSettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>Default Page</label><input id="cfg_symbol"></div>
+              <div class="field"><label>Run Scope</label><select id="cfg_run_scope"><option value="BTCUSD">BTCUSD</option><option value="XAUUSD">XAUUSD</option><option value="BOTH">BOTH</option></select></div>
+              <div class="field"><label>BTC Lot</label><input id="cfg_volume_btc" type="number" step="0.01" min="0.01"></div>
+              <div class="field"><label>XAU Lot</label><input id="cfg_volume_xau" type="number" step="0.01" min="0.01"></div>
+              <div class="field"><label>Timeframe</label><select id="cfg_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
+              <div class="field"><label>SL %</label><input id="cfg_sl" type="number" step="0.1"></div>
+              <div class="field"><label>Trailing SL %</label><input id="cfg_trailing" type="number" step="0.1" min="0"></div>
+              <div class="field"><label>Broker Buffer (×)</label><input id="cfg_trailing_buffer" type="number" step="0.5" min="1"></div>
+              <div class="field"><label>Break-even Trigger</label><input id="cfg_break_even_trigger" type="number" step="1" min="0"></div>
+              <div class="field"><label>Break-even Offset</label><input id="cfg_break_even_offset" type="number" step="1" min="0"></div>
+              <div class="field"><label>ATR Period</label><input id="cfg_atr_period" type="number" step="1" min="1"></div>
+              <div class="field"><label>ATR Min BTC</label><input id="cfg_atr_min_points_btc" type="number" step="1" min="0"></div>
+              <div class="field"><label>ATR Min XAU</label><input id="cfg_atr_min_points_xau" type="number" step="1" min="0"></div>
+              <div class="field"><label>Risk Reward</label><input id="cfg_rr" type="number" step="0.1"></div>
+              <div class="field"><label>Poll Seconds</label><input id="cfg_poll" type="number" step="1"></div>
+              <div class="field"><label>Allow Live Trading</label><select id="cfg_live"><option value="false">false</option><option value="true">true</option></select></div>
+              <div class="field wide"><label>Vantage Web Trade URL</label><input id="cfg_vantage_url" type="url"></div>
+              <div class="field"><label>Vantage Username</label><input id="cfg_vantage_username" autocomplete="username"></div>
+              <div class="field"><label>Vantage Password</label><input id="cfg_vantage_password" type="password" autocomplete="current-password" placeholder="Leave blank to keep saved password"></div>
+              <div class="field"><label>Password Stored</label><input id="cfg_vantage_password_saved" disabled></div>
+            </div>
+          </div>
+          <div id="settingsNotice" class="settings-note"></div>
+          <div id="emaSettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>Fast EMA</label><input id="cfg_fast" type="number"></div>
+              <div class="field"><label>Slow EMA</label><input id="cfg_slow" type="number"></div>
+              <div class="field"><label>RSI Period</label><input id="cfg_rsi_period" type="number" step="1"></div>
+              <div class="field"><label>RSI Buy Above</label><input id="cfg_rsi_buy" type="number" step="1"></div>
+              <div class="field"><label>RSI Sell Below</label><input id="cfg_rsi_sell" type="number" step="1"></div>
+            </div>
+            <div class="settings-note">EMA / RSI mode uses the fast/slow EMA and RSI thresholds here.</div>
+          </div>
+          <div id="kattyySettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>Kattyy Lookback</label><input id="cfg_kattyy_lookback" type="number" step="1"></div>
+              <div class="field"><label>Kattyy RR</label><input id="cfg_kattyy_rr" type="number" step="0.1"></div>
+              <div class="field"><label>Kattyy Trend EMA</label><input id="cfg_kattyy_trend" type="number" step="1"></div>
+              <div class="field"><label>Kattyy Trend Filter</label><select id="cfg_kattyy_filter"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Breakout Buffer %</label><input id="cfg_kattyy_buffer_pct" type="number" step="0.01" min="0"></div>
+              <div class="field"><label>ATR Buffer ×</label><input id="cfg_kattyy_buffer_atr" type="number" step="0.01" min="0"></div>
+              <div class="field"><label>Kattyy Aggressive</label><select id="cfg_kattyy_aggressive"><option value="false">false</option><option value="true">true</option></select></div>
+              <div class="field"><label>Entry Reset</label><select id="cfg_kattyy_entry_mode"><option value="immediate">Immediate</option><option value="pullback_level">Pullback Level</option><option value="none">None</option></select></div>
+              <div class="field"><label>Session Filter</label><select id="cfg_kattyy_session_enabled"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Session Start IST</label><input id="cfg_kattyy_session_start" type="time"></div>
+              <div class="field"><label>Session End IST</label><input id="cfg_kattyy_session_end" type="time"></div>
+            </div>
+            <div class="settings-note">Kattyy entries are allowed only inside the IST session window when the session filter is true. Overnight windows such as 07:00 to 01:00 are supported.</div>
+          </div>
+          <div id="adaptiveSettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>ATR Length</label><input id="cfg_adaptive_atr_length" type="number" step="1" min="1"></div>
+              <div class="field"><label>SuperTrend Factor</label><input id="cfg_adaptive_factor" type="number" step="0.1" min="0.1"></div>
+              <div class="field"><label>Training Period</label><input id="cfg_adaptive_training_period" type="number" step="1" min="3"></div>
+              <div class="field"><label>High Vol Percentile</label><input id="cfg_adaptive_high_pct" type="number" step="0.01" min="0" max="1"></div>
+              <div class="field"><label>Medium Vol Percentile</label><input id="cfg_adaptive_medium_pct" type="number" step="0.01" min="0" max="1"></div>
+              <div class="field"><label>Low Vol Percentile</label><input id="cfg_adaptive_low_pct" type="number" step="0.01" min="0" max="1"></div>
+            </div>
+            <div class="settings-note">Adaptive SuperTrend uses K-Means ATR clustering and signals on SuperTrend direction flips.</div>
+          </div>
+          <div id="codexSettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>Fast EMA</label><input id="cfg_codex_fast_ema" type="number" step="1" min="1"></div>
+              <div class="field"><label>Slow EMA</label><input id="cfg_codex_slow_ema" type="number" step="1" min="2"></div>
+              <div class="field"><label>Trend EMA</label><input id="cfg_codex_trend_ema" type="number" step="1" min="5"></div>
+              <div class="field"><label>Breakout Lookback</label><input id="cfg_codex_breakout_lookback" type="number" step="1" min="2"></div>
+              <div class="field"><label>ATR Period</label><input id="cfg_codex_atr_period" type="number" step="1" min="1"></div>
+              <div class="field"><label>Min ATR Points</label><input id="cfg_codex_min_atr_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>Max ATR Points</label><input id="cfg_codex_max_atr_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>Volume Window</label><input id="cfg_codex_volume_window" type="number" step="1" min="1"></div>
+              <div class="field"><label>Volume Multiplier</label><input id="cfg_codex_volume_multiplier" type="number" step="0.1" min="0"></div>
+              <div class="field"><label>Min Body ATR</label><input id="cfg_codex_min_body_atr" type="number" step="0.01" min="0"></div>
+              <div class="field"><label>SL Points</label><input id="cfg_codex_sl_points" type="number" step="1" min="1"></div>
+              <div class="field"><label>Min SL Points</label><input id="cfg_codex_min_sl_points" type="number" step="1" min="1"></div>
+              <div class="field"><label>Max SL Points</label><input id="cfg_codex_max_sl_points" type="number" step="1" min="1"></div>
+              <div class="field"><label>TP Reward (R)</label><input id="cfg_codex_rr" type="number" step="0.1" min="0.1"></div>
+              <div class="field"><label>Session Filter</label><select id="cfg_codex_session_enabled"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>UTC Start</label><input id="cfg_codex_session_start" type="number" step="1" min="0" max="23"></div>
+              <div class="field"><label>UTC End</label><input id="cfg_codex_session_end" type="number" step="1" min="0" max="23"></div>
+            </div>
+            <div class="settings-note">Codex uses trend, breakout, ATR, and prior-volume confirmation with point-based stops and high-R targets.</div>
+          </div>
+          <div id="sma50SettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>BTC Lot</label><input id="cfg_sma_volume_btc" type="number" step="0.01" min="0.01"></div>
+              <div class="field"><label>Timeframe</label><select id="cfg_sma_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
+              <div class="field"><label>Allow Live Trading</label><select id="cfg_sma_live"><option value="false">false</option><option value="true">true</option></select></div>
+              <div class="field"><label>SMA Length</label><input id="cfg_sma_length" type="number" step="1" min="1"></div>
+              <div class="field"><label>SMA Source</label><select id="cfg_sma_source"><option value="close">Close</option><option value="open">Open</option><option value="high">High</option><option value="low">Low</option><option value="hl2">HL2</option><option value="ohlc4">OHLC4</option></select></div>
+              <div class="field"><label>SMA Offset</label><input id="cfg_sma_offset" type="number" step="1"></div>
+              <div class="field"><label>Confirm Points</label><input id="cfg_sma_confirm_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>TP Points</label><input id="cfg_sma_tp_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>SL Points</label><input id="cfg_sma_sl_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>Trail SL Points</label><input id="cfg_sma_trailing_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>Point Size</label><input id="cfg_sma_point_size" type="number" step="0.01" min="0.00000001"></div>
+              <div class="field"><label>SL Cooldown Min</label><input id="cfg_sma_post_sl_cooldown_minutes" type="number" step="1" min="0"></div>
+              <div class="field"><label>Trade Time Filter</label><select id="cfg_sma_session_enabled"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Zone Timezone</label><select id="cfg_sma_session_timezone">
+                <option value="UTC">UTC</option>
+                <option value="Exchange Server">Exchange Server</option>
+                <option value="India (IST)">India (IST)</option>
+                <option value="New York">New York</option>
+                <option value="London">London</option>
+                <option value="Frankfurt">Frankfurt</option>
+                <option value="Zurich">Zurich</option>
+                <option value="Dubai">Dubai</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Hong Kong">Hong Kong</option>
+                <option value="Shanghai">Shanghai</option>
+                <option value="Tokyo">Tokyo</option>
+                <option value="Sydney">Sydney</option>
+                <option value="Wellington">Wellington</option>
+              </select></div>
+              <div class="field wide">
+                <label>Trading Zones</label>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:10px">
+                  <div>
+                    <div class="sub" style="margin-bottom:6px;text-align:center">Asian Zone</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                      <input id="cfg_sma_asian_session_start" type="time" title="Asian Zone Start Time">
+                      <input id="cfg_sma_asian_session_end" type="time" title="Asian Zone End Time">
+                    </div>
+                  </div>
+                  <div>
+                    <div class="sub" style="margin-bottom:6px;text-align:center">London Zone</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                      <input id="cfg_sma_london_session_start" type="time" title="London Zone Start Time">
+                      <input id="cfg_sma_london_session_end" type="time" title="London Zone End Time">
+                    </div>
+                  </div>
+                  <div>
+                    <div class="sub" style="margin-bottom:6px;text-align:center">New York Zone</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                      <input id="cfg_sma_new_york_session_start" type="time" title="New York Zone Start Time">
+                      <input id="cfg_sma_new_york_session_end" type="time" title="New York Zone End Time">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-note">SMA50 uses BTCUSD only. SMA trailing is disabled; any SL hit starts the cooldown.</div>
+          </div>
+          <div id="mlSettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field wide"><label>ML Model Path</label><input id="cfg_ml_model_path" type="text" placeholder="C:\\path\\to\\model.pkl"></div>
+              <div class="field"><label>Lookback Window</label><input id="cfg_ml_lookback_window" type="number" step="1"></div>
+              <div class="field"><label>Confidence Threshold</label><input id="cfg_ml_confidence_threshold" type="number" step="0.01" min="0" max="1"></div>
+              <div class="field"><label>Prediction Horizon</label><input id="cfg_ml_prediction_horizon" type="number" step="1"></div>
+              <div class="field"><label>Retrain Interval (min)</label><input id="cfg_ml_retrain_interval_minutes" type="number" step="1"></div>
+              <div class="field"><label>SuperTrend Period</label><input id="cfg_ml_supertrend_period" type="number" step="1"></div>
+              <div class="field"><label>SuperTrend Multiplier</label><input id="cfg_ml_supertrend_multiplier" type="number" step="0.1"></div>
+              <div class="field"><label>Trend Filter</label><select id="cfg_ml_use_trend_filter"><option value="true">true</option><option value="false">false</option></select></div>
+            </div>
+            <div class="settings-note">Machine Learning mode keeps its own model path and feature-window settings here.</div>
+          </div>
+          <div class="toolbar" style="margin-top:14px">
+            <button class="blue" onclick="saveConfig()">Save Settings</button>
+            <span id="saveConfirm" class="settings-confirm"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="backtesting" class="panel">
+        <div class="card">
+          <h2>BTCUSD Backtesting</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Strategy</label>
+              <select id="bt_strategy">
+                <option value="ema">EMA / RSI</option>
+                <option value="kattyy">Python / Kattyy</option>
+                <option value="codex">Codex</option>
+                <option value="sma50">SMA50</option>
+                <option value="adaptive_supertrend">Adaptive ST</option>
+                <option value="ml">Machine Learning</option>
+              </select>
+            </div>
+            <div class="field"><label>From Date</label><input id="bt_from" type="date"></div>
+            <div class="field"><label>To Date</label><input id="bt_to" type="date"></div>
+            <div class="field"><label>Starting Capital</label><input id="bt_capital" type="number" step="100" min="0" value="1000"></div>
+          </div>
+          <div class="toolbar" style="margin-top:14px">
+            <button class="blue" onclick="runBacktest()">Run Backtest</button>
+            <span id="bt_status" class="settings-confirm"></span>
+          </div>
+          <div class="result-grid">
+            <div class="journal-stat"><div class="label">Total Trades</div><div class="value" id="bt_total">--</div></div>
+            <div class="journal-stat"><div class="label">Winning Trades</div><div class="value" id="bt_wins">--</div></div>
+            <div class="journal-stat"><div class="label">Losing Trades</div><div class="value" id="bt_losses">--</div></div>
+            <div class="journal-stat"><div class="label">Net P/L</div><div class="value" id="bt_pnl">--</div></div>
+            <div class="journal-stat"><div class="label">Final Capital</div><div class="value" id="bt_final">--</div></div>
+            <div class="journal-stat"><div class="label">Max Drawdown</div><div class="value" id="bt_dd">--</div><div class="sub" id="bt_return">Return --</div></div>
+          </div>
+          <table>
+            <thead><tr><th>Entry Time</th><th>Exit Time</th><th>Type</th><th>Lot</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Capital</th></tr></thead>
+            <tbody id="backtestBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="logs" class="panel">
+        <div class="card">
+          <h2>Trading Journal</h2>
+          <div class="journal-summary">
+            <div class="journal-stat"><div class="label">Total Trades</div><div class="value" id="journalTotalTrades">--</div><div class="sub" id="journalTradeSplit">Closed -- / Open --</div></div>
+            <div class="journal-stat"><div class="label">Realized P/L</div><div class="value" id="journalRealizedPnl">--</div><div class="sub">Closed trades from CSV</div></div>
+            <div class="journal-stat"><div class="label">Open P/L</div><div class="value" id="journalOpenPnl">--</div><div class="sub">Live positions where available</div></div>
+            <div class="journal-stat"><div class="label">Net P/L</div><div class="value" id="journalNetPnl">--</div><div class="sub">Realized + open</div></div>
+            <div class="journal-stat"><div class="label">Win Rate</div><div class="value" id="journalWinRate">--</div><div class="sub" id="journalWinLoss">Wins -- / Losses --</div></div>
+          </div>
+          <div class="journal-head">
+            <div class="calendar-title" id="journalCalendarTitle">--</div>
+            <div class="toolbar">
+              <button onclick="shiftJournalMonth(-1)">Prev</button>
+              <button onclick="shiftJournalMonth(0)">Today</button>
+              <button onclick="shiftJournalMonth(1)">Next</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+          <div class="calendar-grid" id="journalCalendar"></div>
+          <div class="pager" id="tradePager"></div>
+          <table>
+            <thead><tr><th>Status</th><th>Entry Time</th><th>Signal Time</th><th>Exit Time</th><th>Mode</th><th>Type</th><th>Volume</th><th>Entry</th><th>Exit</th><th>SL</th><th>TP</th><th>ATR</th><th>P/L</th><th>Reason</th></tr></thead>
+            <tbody id="tradesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+let appState = null;
+let appConfig = null;
+let currentTradePage = 1;
+let journalCalendarDays = {};
+let journalMonthDate = new Date();
+let currentViewSymbol = 'BTCUSD';
+const tradePageSize = 20;
+const smaNotificationSoundUrl = "{{ url_for('static', filename='notification-bell.wav') }}";
+let smaNotificationAudio = null;
+const alertedSmaCrossKeys = new Set();
+const alertedZeroLagSignalKeys = new Set();
+const alertedXauRsiSignalKeys = new Set();
+let hasCompletedInitialSmaAlertScan = false;
+let hasCompletedInitialZeroLagAlertScan = false;
+let hasCompletedInitialXauRsiAlertScan = false;
+
+function money(v, c='') {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
+  return Number(v).toFixed(2) + (c ? ' ' + c : '');
+}
+
+function fixed4(v) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
+  return Number(v).toFixed(4);
+}
+
+function durationText(seconds) {
+  const total = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(total / 60);
+  const secs = Math.floor(total % 60);
+  return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function atrText(value, suffix = 'pts') {
+  return value === null || value === undefined || value === '' || Number.isNaN(Number(value)) ? '--' : `${money(value)} ${suffix}`;
+}
+
+function signalAtrDisplay(symbol, sig, cfg, fallbackAtr) {
+  const selectedSymbol = normalizeViewSymbol(symbol);
+  if (selectedSymbol !== 'BOTH' && sig && (sig.atr_price !== null && sig.atr_price !== undefined)) {
+    const period = sig.atr_period || cfg?.atr_period || 14;
+    const atrPoints = money(sig.atr_points);
+    const atrPrice = sig.atr_price === null || sig.atr_price === undefined ? '--' : money(sig.atr_price);
+    const minPoints = sig.atr_min_points === null || sig.atr_min_points === undefined ? '--' : money(sig.atr_min_points);
+    return {
+      ok: true,
+      label: `${selectedSymbol} ATR${period}`,
+      value: atrPrice,
+      sub: `ATR points ${atrPoints} | Min ${minPoints} pts`,
+      tr: sig.atr_reason || (sig.atr_ok ? 'ATR gate open' : 'ATR gate blocked'),
+      candle: `Source ${selectedSymbol} closed candles`,
+    };
+  }
+  if (selectedSymbol !== 'BOTH' && !fallbackAtr) {
+    return {
+      ok: false,
+      label: `${selectedSymbol} ATR`,
+      value: '--',
+      sub: 'ATR unavailable',
+      tr: 'TR --',
+      candle: 'OHLC --',
+    };
+  }
+  const candle = fallbackAtr?.last_candle || {};
+  return {
+    ok: Boolean(fallbackAtr?.ok),
+    label: `${fallbackAtr?.symbol || 'BTCUSDT'} ${fallbackAtr?.timeframe || '1m'} ATR${fallbackAtr?.length || 10}`,
+    value: fallbackAtr?.ok ? fixed4(fallbackAtr.current_atr) : '--',
+    sub: fallbackAtr?.ok ? `Prev ATR ${fixed4(fallbackAtr.previous_atr)} | ${fallbackAtr.timestamp || '--'}` : (fallbackAtr?.error || 'ATR unavailable'),
+    tr: fallbackAtr?.ok ? `TR ${fixed4(fallbackAtr.current_tr)} | Prev TR ${fixed4(fallbackAtr.previous_tr)}` : 'TR --',
+    candle: fallbackAtr?.ok ? `O ${fixed4(candle.open)} H ${fixed4(candle.high)} L ${fixed4(candle.low)} C ${fixed4(candle.close)}` : 'OHLC --',
+  };
+}
+
+function boardMoney(v) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
+  return '$' + Number(v).toFixed(2);
+}
+
+function setText(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function primeSmaNotificationSound() {
+  if (!smaNotificationAudio) {
+    smaNotificationAudio = new Audio(smaNotificationSoundUrl);
+    smaNotificationAudio.preload = 'auto';
+  }
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+
+function unlockSmaNotificationSound() {
+  primeSmaNotificationSound();
+  const originalVolume = smaNotificationAudio.volume;
+  smaNotificationAudio.volume = 0;
+  const unlockAttempt = smaNotificationAudio.play();
+  if (unlockAttempt && typeof unlockAttempt.then === 'function') {
+    unlockAttempt
+      .then(() => {
+        smaNotificationAudio.pause();
+        smaNotificationAudio.currentTime = 0;
+        smaNotificationAudio.volume = originalVolume || 1;
+      })
+      .catch(() => {
+        smaNotificationAudio.volume = originalVolume || 1;
+      });
+  } else {
+    smaNotificationAudio.volume = originalVolume || 1;
+  }
+}
+
+function playSmaNotificationSound() {
+  primeSmaNotificationSound();
+  smaNotificationAudio.volume = 1;
+  smaNotificationAudio.currentTime = 0;
+  smaNotificationAudio.play().catch(() => {});
+}
+
+function notifyStorageKey(blockKey) {
+  return `mt5_signal_notify:${blockKey}`;
+}
+
+function isNotifyEnabled(blockKey) {
+  return localStorage.getItem(notifyStorageKey(blockKey)) !== 'off';
+}
+
+function setNotifyEnabled(blockKey, enabled) {
+  localStorage.setItem(notifyStorageKey(blockKey), enabled ? 'on' : 'off');
+}
+
+function renderNotifyToggle(blockKey) {
+  const checked = isNotifyEnabled(blockKey) ? 'checked' : '';
+  return `
+    <label class="notify-toggle" title="Enable notifications for this signal block">
+      <input type="checkbox" data-notify-block="${escapeHtml(blockKey)}" ${checked}>
+      <span class="notify-slider"></span>
+      <span class="notify-toggle-text">Alerts</span>
+    </label>
+  `;
+}
+
+function notifySmaCross(side, sig, symbol) {
+  const label = side === 'buy' ? 'BUY' : 'SELL';
+  playSmaNotificationSound();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(`${label} SMA${sig.sma_length || 50} cross`, {
+      body: `${symbol}: price crossed ${side === 'buy' ? 'above' : 'below'} SMA. Waiting for confirmation.`,
+      silent: true,
+    });
+  }
+}
+
+function notifyZeroLagSignal(side, zeroLag, symbol) {
+  const label = side === 'buy' ? 'BUY' : 'SELL';
+  playSmaNotificationSound();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(`${label} Zero Lag signal`, {
+      body: `${symbol}: ${zeroLag.reason || 'Zero Lag entry signal'}`,
+      silent: true,
+    });
+  }
+}
+
+function notifyXauRsiSignal(side, rsiSignal) {
+  const label = side === 'buy' ? 'BUY' : 'SELL';
+  playSmaNotificationSound();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(`${label} XAUUSD RSI signal`, {
+      body: rsiSignal.reason || `XAUUSD ${rsiSignal.timeframe || 'M3'} RSI ${label}`,
+      silent: true,
+    });
+  }
+}
+
+function maybeNotifySmaCross(sig, symbol, allowNotify = hasCompletedInitialSmaAlertScan) {
+  if (!isNotifyEnabled(`sma:${symbol}`)) return;
+  if (String(sig.strategy || '').toLowerCase() !== 'sma50') return;
+  const buyCrossOk = Boolean(sig.sma_buy_steps?.[0]?.ok);
+  const sellCrossOk = Boolean(sig.sma_sell_steps?.[0]?.ok);
+  let side = String(sig.sma_cross_side || '').toLowerCase();
+  if (!['buy', 'sell'].includes(side)) {
+    side = buyCrossOk && !sellCrossOk ? 'buy' : sellCrossOk && !buyCrossOk ? 'sell' : '';
+  }
+  if (!side || (side === 'buy' && !buyCrossOk) || (side === 'sell' && !sellCrossOk) || !sig.cross_candle_time) return;
+  const key = `${symbol}:${side}:SMA${sig.sma_length || 50}:${sig.cross_candle_time}`;
+  if (alertedSmaCrossKeys.has(key)) return;
+  alertedSmaCrossKeys.add(key);
+  if (!allowNotify) return;
+  notifySmaCross(side, sig, symbol);
+}
+
+function marketSignalEntries(markets, fallbackSig, fallbackSymbol) {
+  const entries = ['BTCUSD', 'XAUUSD'].map(symbol => ({
+    symbol,
+    market: markets?.[symbol] || null,
+    sig: markets?.[symbol]?.signals || null,
+  }));
+  const normalizedFallback = normalizeViewSymbol(fallbackSymbol);
+  if (normalizedFallback !== 'BOTH' && fallbackSig) {
+    const existing = entries.find(entry => entry.symbol === normalizedFallback);
+    if (existing && !existing.sig) {
+      existing.sig = fallbackSig;
+    }
+  }
+  return entries;
+}
+
+function processSmaCrossNotifications(markets, fallbackSig, fallbackSymbol) {
+  const allowNotify = hasCompletedInitialSmaAlertScan;
+  marketSignalEntries(markets, fallbackSig, fallbackSymbol).forEach(entry => {
+    if (entry.sig) maybeNotifySmaCross(entry.sig, entry.symbol, allowNotify);
+  });
+  hasCompletedInitialSmaAlertScan = true;
+}
+
+function maybeNotifyZeroLagSignal(sig, symbol, allowNotify = hasCompletedInitialZeroLagAlertScan) {
+  if (!isNotifyEnabled(`zero_lag:${symbol}`)) return;
+  const zeroLag = sig?.zero_lag || null;
+  if (!zeroLag || zeroLag.enabled === false) return;
+  const side = String(zeroLag.signal || 'neutral').toLowerCase();
+  if (!['buy', 'sell'].includes(side)) return;
+  const key = zeroLag.notification_key || `${symbol}:zero_lag:${side}:${zeroLag.signal_time || ''}`;
+  if (alertedZeroLagSignalKeys.has(key)) return;
+  alertedZeroLagSignalKeys.add(key);
+  if (!allowNotify) return;
+  notifyZeroLagSignal(side, zeroLag, symbol);
+}
+
+function processZeroLagNotifications(markets, fallbackSig, fallbackSymbol) {
+  const allowNotify = hasCompletedInitialZeroLagAlertScan;
+  marketSignalEntries(markets, fallbackSig, fallbackSymbol).forEach(entry => {
+    if (entry.sig) maybeNotifyZeroLagSignal(entry.sig, entry.symbol, allowNotify);
+  });
+  hasCompletedInitialZeroLagAlertScan = true;
+}
+
+function maybeNotifyXauRsiSignal(sig, symbol, allowNotify = hasCompletedInitialXauRsiAlertScan) {
+  if (symbol !== 'XAUUSD') return;
+  if (!isNotifyEnabled('zero_lag:XAUUSD')) return;
+  const rsiSignal = sig?.zero_lag?.rsi_m3 || null;
+  if (!rsiSignal || rsiSignal.enabled === false) return;
+  const side = String(rsiSignal.signal || 'neutral').toLowerCase();
+  if (!['buy', 'sell'].includes(side)) return;
+  const key = rsiSignal.notification_key || `${symbol}:rsi:${rsiSignal.timeframe || 'M3'}:${side}:${rsiSignal.signal_time || ''}`;
+  if (alertedXauRsiSignalKeys.has(key)) return;
+  alertedXauRsiSignalKeys.add(key);
+  if (!allowNotify) return;
+  notifyXauRsiSignal(side, rsiSignal);
+}
+
+function processXauRsiNotifications(markets, fallbackSig, fallbackSymbol) {
+  const allowNotify = hasCompletedInitialXauRsiAlertScan;
+  marketSignalEntries(markets, fallbackSig, fallbackSymbol).forEach(entry => {
+    if (entry.sig) maybeNotifyXauRsiSignal(entry.sig, entry.symbol, allowNotify);
+  });
+  hasCompletedInitialXauRsiAlertScan = true;
+}
+
+function isTrailingEnabled(cfg) {
+  if (String(cfg?.strategy_mode || '').toLowerCase() === 'sma50') {
+    return Number(cfg?.sma_trailing_points || 0) > 0;
+  }
+  return Number(cfg?.trailing_sl_pct || 0) > 0 || Number(cfg?.trailing_step_points || 0) > 0;
+}
+
+function normalizeViewSymbol(value) {
+  const s = String(value || 'BTCUSD').toUpperCase();
+  return ['BTCUSD', 'XAUUSD', 'BOTH'].includes(s) ? s : 'BTCUSD';
+}
+
+function readViewSymbol() {
+  const params = new URLSearchParams(window.location.search);
+  return normalizeViewSymbol(params.get('symbol'));
+}
+
+function updateViewButtons() {
+  document.getElementById('viewBtc').classList.toggle('active', currentViewSymbol === 'BTCUSD');
+  document.getElementById('viewXau').classList.toggle('active', currentViewSymbol === 'XAUUSD');
+  document.getElementById('viewBoth').classList.toggle('active', currentViewSymbol === 'BOTH');
+}
+
+function setView(symbol) {
+  currentViewSymbol = normalizeViewSymbol(symbol);
+  const url = new URL(window.location.href);
+  url.searchParams.set('symbol', currentViewSymbol);
+  history.replaceState({}, '', url);
+  updateViewButtons();
+  loadState(currentTradePage);
+  loadChart();
+}
+
+function showPanel(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'news') loadNews();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '--').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function renderCheckPanel(title, rows) {
+  const cleanRows = Array.isArray(rows) ? rows : [];
+  return `
+    <div class="check-panel">
+      <h3>${escapeHtml(title)}</h3>
+      ${cleanRows.map(row => {
+        const ok = Boolean(row.ok);
+        return `<div class="check-row">
+          <div class="check-label">${escapeHtml(row.label)}</div>
+          <div class="check-value ${ok ? 'check-ok' : 'check-bad'}">${escapeHtml(row.value)} ${ok ? 'true' : 'false'}</div>
+        </div>`;
+      }).join('') || '<div class="sub">No checks available</div>'}
+    </div>
+  `;
+}
+
+function renderSmaSignalSection(symbol, sig) {
+  if (!sig) {
+    return `
+      <div class="signal-symbol-section">
+        <div class="signal-symbol-head">
+          <div class="signal-symbol-title">
+            <h3>${escapeHtml(symbol)}</h3>
+            <span class="sub">No signal data</span>
+          </div>
+          ${renderNotifyToggle(`sma:${symbol}`)}
+        </div>
+        <div class="sub">Waiting for ${escapeHtml(symbol)} market data.</div>
+      </div>
+    `;
+  }
+  const cooldown = sig.sma_cooldown || {};
+  const stateRows = [
+    {label: 'Current signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
+    {label: 'Step status', value: sig.sma_step_status || sig.reason || 'waiting', ok: true},
+    {label: 'Cooldown', value: cooldown.active ? durationText(cooldown.remaining_seconds) : 'ready', ok: !cooldown.active},
+    {label: 'SMA50', value: money(sig.sma), ok: sig.sma !== null && sig.sma !== undefined},
+    {label: 'Upper confirm', value: `${money(sig.sma_upper_confirm)} (${sig.sma_confirm_points ?? '--'} pts)`, ok: true},
+    {label: 'Lower confirm', value: `${money(sig.sma_lower_confirm)} (${sig.sma_confirm_points ?? '--'} pts)`, ok: true},
+    {label: 'Closed candle', value: `O ${money(sig.signal_open)} C ${money(sig.signal_close)}`, ok: true},
+    {label: 'Trade time', value: sig.session_reason || 'disabled', ok: sig.session_gate !== 'blocked'},
+  ];
+  const buyRows = Array.isArray(sig.sma_buy_steps) ? sig.sma_buy_steps.map(row => ({
+    label: row.label,
+    value: row.ok ? 'done' : 'waiting',
+    ok: row.ok,
+  })) : [];
+  const sellRows = Array.isArray(sig.sma_sell_steps) ? sig.sma_sell_steps.map(row => ({
+    label: row.label,
+    value: row.ok ? 'done' : 'waiting',
+    ok: row.ok,
+  })) : [];
+  return `
+    <div class="signal-symbol-section">
+      <div class="signal-symbol-head">
+        <div class="signal-symbol-title">
+          <h3>${escapeHtml(symbol)} SMA50</h3>
+          <span class="sub">${escapeHtml(sig.sma_step_status || sig.reason || 'waiting')}</span>
+        </div>
+        ${renderNotifyToggle(`sma:${symbol}`)}
+      </div>
+      <div class="signal-symbol-grid">
+        ${[
+          renderCheckPanel('SMA50 State', stateRows),
+          renderCheckPanel('BUY Flow', buyRows),
+          renderCheckPanel('SELL Flow', sellRows),
+        ].join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderZeroLagSignalSection(symbol, sig) {
+  const zeroLag = sig?.zero_lag || null;
+  if (!zeroLag || zeroLag.enabled === false) {
+    return '';
+  }
+  const label = normalizeViewSymbol(symbol);
+  const side = String(zeroLag.signal || 'neutral').toLowerCase();
+  const rsiSignal = label === 'XAUUSD' ? (zeroLag.rsi_m3 || null) : null;
+  const rsiSide = String(rsiSignal?.signal || 'neutral').toLowerCase();
+  const rsiBuyActive = rsiSide === 'buy';
+  const rsiSellActive = rsiSide === 'sell';
+  const buyActive = side === 'buy';
+  const sellActive = side === 'sell';
+  const stateRows = [
+    {label: 'Current signal', value: side.toUpperCase(), ok: side !== 'neutral'},
+    {label: 'Trend', value: String(zeroLag.trend_label || 'neutral').toUpperCase(), ok: ['bullish', 'bearish'].includes(String(zeroLag.trend_label || '').toLowerCase())},
+    {label: 'Close', value: money(zeroLag.close), ok: zeroLag.close !== null && zeroLag.close !== undefined},
+    {label: 'Zero Lag EMA', value: money(zeroLag.zlema), ok: zeroLag.zlema !== null && zeroLag.zlema !== undefined},
+    {label: 'Upper band', value: money(zeroLag.upper_band), ok: true},
+    {label: 'Lower band', value: money(zeroLag.lower_band), ok: true},
+    {label: 'Settings', value: `L${zeroLag.length || 70} x ${zeroLag.multiplier || 1.2}`, ok: true},
+    {label: 'Signal candle', value: zeroLag.signal_time || '--', ok: true},
+    ...(rsiSignal ? [
+      {label: `${rsiSignal.timeframe || 'M3'} Actual RSI`, value: money(rsiSignal.value), ok: rsiSignal.value !== null && rsiSignal.value !== undefined},
+      {label: 'RSI thresholds', value: `Buy <= ${rsiSignal.oversold ?? 30} | Sell >= ${rsiSignal.overbought ?? 70}`, ok: true},
+      {label: 'RSI status', value: rsiSignal.reason || 'waiting', ok: rsiSide !== 'neutral'},
+    ] : []),
+  ];
+  const buyRows = [
+    {label: 'Trend remains bullish', value: zeroLag.trend === 1 ? 'done' : 'waiting', ok: zeroLag.trend === 1},
+    {label: 'Close crosses above ZLEMA', value: buyActive ? 'triggered' : 'waiting', ok: buyActive},
+    {label: 'Signal-only alert', value: buyActive ? 'BUY notification' : 'no trade action', ok: buyActive},
+    ...(rsiSignal ? [
+      {label: `${rsiSignal.timeframe || 'M3'} RSI oversold`, value: rsiBuyActive ? 'BUY notification' : `waiting <= ${rsiSignal.oversold ?? 30}`, ok: rsiBuyActive},
+    ] : []),
+  ];
+  const sellRows = [
+    {label: 'Trend remains bearish', value: zeroLag.trend === -1 ? 'done' : 'waiting', ok: zeroLag.trend === -1},
+    {label: 'Close crosses below ZLEMA', value: sellActive ? 'triggered' : 'waiting', ok: sellActive},
+    {label: 'Signal-only alert', value: sellActive ? 'SELL notification' : 'no trade action', ok: sellActive},
+    ...(rsiSignal ? [
+      {label: `${rsiSignal.timeframe || 'M3'} RSI overbought`, value: rsiSellActive ? 'SELL notification' : `waiting >= ${rsiSignal.overbought ?? 70}`, ok: rsiSellActive},
+    ] : []),
+  ];
+  return `
+    <div class="signal-symbol-section">
+      <div class="signal-symbol-head">
+        <div class="signal-symbol-title">
+          <h3>${escapeHtml(label)} Zero Lag</h3>
+          <span class="sub">${escapeHtml(zeroLag.reason || 'Signal-only monitor')}</span>
+        </div>
+        ${renderNotifyToggle(`zero_lag:${label}`)}
+      </div>
+      <div class="signal-symbol-grid">
+        ${[
+          renderCheckPanel('Zero Lag State', stateRows),
+          renderCheckPanel('BUY Signal', buyRows),
+          renderCheckPanel('SELL Signal', sellRows),
+        ].join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderSignalChecks(sig, cfg, trail, markets = {}, currentSymbol = 'BTCUSD') {
+  const target = document.getElementById('signalChecks');
+  if (!target) return;
+  const strategy = String(sig.strategy || cfg.strategy_mode || 'ema').toLowerCase();
+  const zeroLagSection = marketSignalEntries(markets, sig, currentSymbol)
+    .map(entry => renderZeroLagSignalSection(entry.symbol, entry.sig))
+    .join('');
+  if (strategy === 'sma50') {
+    target.classList.add('signal-symbol-stack');
+    target.innerHTML = zeroLagSection + marketSignalEntries(markets, sig, currentSymbol)
+      .map(entry => renderSmaSignalSection(entry.symbol, entry.sig))
+      .join('');
+    return;
+  }
+  target.classList.remove('signal-symbol-stack');
+  if (strategy === 'codex') {
+    const checks = sig.codex_checks || {};
+    const stateRows = [
+      ...(checks.state || []),
+      {label: 'Current signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
+      {label: 'Trail status', value: trail ? (trail.reason || (trail.updated ? 'updated' : 'waiting')) : 'waiting', ok: true},
+    ];
+    target.innerHTML = zeroLagSection + [
+      renderCheckPanel('Codex State', stateRows),
+      renderCheckPanel('Buy Conditions', checks.buy || []),
+      renderCheckPanel('Sell Conditions', checks.sell || []),
+    ].join('');
+    return;
+  }
+  if (strategy !== 'kattyy') {
+    target.innerHTML = zeroLagSection + renderCheckPanel('Current Strategy', [
+      {label: 'Strategy', value: sig.strategy_label || strategy, ok: true},
+      {label: 'Signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
+      {label: 'Reason', value: sig.reason || 'waiting', ok: true}
+    ]);
+    return;
+  }
+  const checks = sig.kattyy_checks || {};
+  const stateRows = [
+    ...(checks.state || []),
+    {label: 'Current signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
+    {label: 'Closed candle', value: `${sig.signal_candle_color || '--'} (${money(sig.last_open)} -> ${money(sig.last_close)})`, ok: (sig.signal_candle_color || 'neutral') !== 'neutral'},
+    {label: 'ATR gate', value: sig.atr_points === undefined || sig.atr_points === null ? 'waiting' : `${sig.atr_ok ? 'open' : 'blocked'} (${money(sig.atr_points)} pts / min ${money(sig.atr_min_points)} pts)`, ok: Boolean(sig.atr_ok)},
+    {label: 'Trail status', value: trail ? (trail.reason || (trail.updated ? 'updated' : 'waiting')) : 'waiting', ok: trail ? (trail.updated || trail.reason === 'trailing_not_armed' || trail.reason === 'no_favorable_move') : true},
+  ];
+  target.innerHTML = zeroLagSection + [
+    renderCheckPanel('Market State', stateRows),
+    renderCheckPanel('Buy Conditions', checks.buy || []),
+    renderCheckPanel('Sell Conditions', checks.sell || []),
+  ].join('');
+}
+
+async function api(path, opts={}) {
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadState(page=currentTradePage) {
+  try {
+    currentTradePage = Math.max(1, Number(page) || 1);
+    const view = normalizeViewSymbol(currentViewSymbol || readViewSymbol());
+    const data = await api(`/api/state?page=${currentTradePage}&page_size=${tradePageSize}&symbol=${encodeURIComponent(view)}`);
+    appState = data.state;
+    appConfig = data.config;
+    render(data);
+  } catch (err) {
+    showBanner(err.message);
+  }
+}
+
+function render(data) {
+  const s = data.state;
+  const cfg = data.config;
+  const markets = data.markets || s.markets || {};
+  const acct = s.account || {};
+  const sig = s.signals || {};
+  const dashboardAtr = s.dashboard_atr || {};
+  const strategyMode = String(sig.strategy || cfg.strategy_mode || 'ema').toLowerCase();
+  const strategyLabel = sig.strategy_label || (strategyMode === 'kattyy' ? 'Kattyy Breakout' : strategyMode === 'codex' ? 'Codex Scalper' : strategyMode === 'sma50' ? 'SMA50' : strategyMode === 'adaptive_supertrend' ? 'Adaptive SuperTrend' : 'EMA / RSI');
+  const currency = acct.currency || 'USD';
+
+  currentViewSymbol = normalizeViewSymbol(s.view_symbol || s.symbol || currentViewSymbol || cfg.symbol);
+  updateViewButtons();
+
+  const isBoth = currentViewSymbol === 'BOTH';
+  const selectedLabel = isBoth ? 'BTCUSD + XAUUSD' : currentViewSymbol;
+  const btcMarket = markets.BTCUSD || (currentViewSymbol === 'BTCUSD' ? s : {});
+  const xauMarket = markets.XAUUSD || (currentViewSymbol === 'XAUUSD' ? s : {});
+  const selectedAtr = signalAtrDisplay(currentViewSymbol, sig, cfg, dashboardAtr);
+  const btcAtrTop = signalAtrDisplay('BTCUSD', btcMarket.signals || (currentViewSymbol === 'BTCUSD' ? sig : null), cfg, dashboardAtr);
+  const xauAtrTop = signalAtrDisplay('XAUUSD', xauMarket.signals || (currentViewSymbol === 'XAUUSD' ? sig : null), cfg, null);
+  setText('btcAtrTopSymbol', btcAtrTop.label);
+  setText('btcAtrTopValue', btcAtrTop.value);
+  setText('btcPriceTop', money(btcMarket.ask));
+  setText('xauAtrTopSymbol', xauAtrTop.label);
+  setText('xauAtrTopValue', xauAtrTop.value);
+  setText('xauPriceTop', money(xauMarket.ask));
+  processSmaCrossNotifications(markets, sig, currentViewSymbol);
+  processZeroLagNotifications(markets, sig, currentViewSymbol);
+  processXauRsiNotifications(markets, sig, currentViewSymbol);
+  setText('dashboardAtrLabel', selectedAtr.label);
+  setText('dashboardAtrValue', selectedAtr.value);
+  setText('dashboardAtrSub', selectedAtr.sub);
+  setText('dashboardAtrTr', selectedAtr.tr);
+  setText('dashboardAtrCandle', selectedAtr.candle);
+  document.getElementById('multiMarketMetrics').classList.toggle('hidden', !isBoth);
+  document.getElementById('singleMarketMetrics').classList.toggle('hidden', isBoth);
+
+  const currentLabel = isBoth ? 'Overview' : `${selectedLabel} Ask`;
+  setText('askLabel', currentLabel);
+  setText('ask', isBoth ? 'Overview' : money(s.ask));
+  setText('bid', isBoth ? 'Compare BTC and XAU in the cards above' : 'Bid ' + money(s.bid));
+  setText('balance', money(acct.balance, currency));
+  setText('equity', 'Equity ' + money(acct.equity, currency));
+  const openPositionForPnl = (s.positions && s.positions[0]) || s.open_position || s.paper_position || null;
+  const openPnlValue = cfg.mode === 'paper' && openPositionForPnl
+    ? positionPnl(openPositionForPnl, positionCurrentPrice(openPositionForPnl, s))
+    : acct.profit;
+  setText('profit', money(openPnlValue, currency));
+  setText('profitSub', cfg.mode === 'paper' ? 'Paper open profit' : 'MT5 account profit');
+  const timingBlocked = strategyMode === 'sma50' && sig.session_gate === 'blocked';
+  const timingBlockedMessage = sig.timing_blocked_message || (timingBlocked ? `SMA50 trade time blocked: ${sig.session_reason || 'outside active zones'}` : '');
+  const cooldown = sig.sma_cooldown || {};
+  const cooldownActive = strategyMode === 'sma50' && (Boolean(cooldown.active) || sig.cooldown_gate === 'blocked');
+  const cooldownSeconds = cooldown.remaining_seconds ?? sig.cooldown_remaining_seconds ?? 0;
+  const cooldownMessage = cooldownActive ? `SMA50 cooldown ${durationText(cooldownSeconds)} remaining` : '';
+  const signalLabel = cooldownActive ? 'BLOCKED' : (timingBlocked ? 'TIME BLOCKED' : (sig.combined || 'neutral').toUpperCase());
+  const signalMessage = cooldownMessage || timingBlockedMessage || sig.reason || 'waiting';
+  setText('signal', signalLabel);
+  setText('signalBig', signalLabel);
+  setText('reason', signalMessage);
+  setText('signalDetails', `${signalMessage || (strategyMode === 'sma50' ? (sig.sma_step_status || sig.reason || 'waiting') : (sig.reason || 'waiting'))} | ${strategyLabel}`);
+  if (strategyMode === 'sma50') {
+    setText('signalBig', cooldownActive ? 'BLOCKED' : 'SMA50 SIGNALS');
+    setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : 'BTCUSD and XAUUSD monitored separately | SMA50');
+  }
+  setText('strategySig', strategyLabel);
+  if (strategyMode === 'kattyy') {
+    setText('emaSig', `${sig.ema?.signal || '--'} (EMA ${sig.ema?.value ?? '--'})`);
+    setText('rsiSig', `${sig.rsi?.signal || '--'} (${sig.lookback_period || sig.rsi?.value || '--'})`);
+  } else if (strategyMode === 'codex') {
+    setText('emaSig', `${sig.ema?.signal || '--'} (${sig.ema?.fast || '--'} / ${sig.ema?.slow || '--'})`);
+    setText('rsiSig', `Vol ${sig.volume_ratio ?? sig.rsi?.value ?? '--'}x | ATR ${sig.atr_points ?? '--'}`);
+  } else if (strategyMode === 'adaptive_supertrend') {
+    setText('emaSig', `Direction ${String(sig.direction_label || '--').toUpperCase()} (ST ${sig.supertrend ?? '--'})`);
+    setText('rsiSig', `Cluster ${sig.cluster_label || '--'} | ATR ${sig.assigned_atr ?? '--'}`);
+  } else {
+    setText('emaSig', `${sig.ema?.signal || '--'} (${sig.ema?.fast || '--'} / ${sig.ema?.slow || '--'})`);
+    setText('rsiSig', `${sig.rsi?.signal || '--'} (${sig.rsi?.value || '--'})`);
+  }
+  setText('paperPnl', money(s.paper_pnl));
+  const atrDisplay = sig.atr_price === null || sig.atr_price === undefined ? '--' : money(sig.atr_price);
+  setText('atrPnl', atrDisplay);
+  setText('atrGate', sig.atr_points === null || sig.atr_points === undefined ? 'waiting' : (sig.atr_ok ? `OPEN (${money(sig.atr_points)} pts)` : `BLOCKED (${money(sig.atr_points)} pts)`));
+  setText('atrThreshold', sig.atr_min_points === null || sig.atr_min_points === undefined ? '--' : `${money(sig.atr_min_points)} pts`);
+  setText('smaCooldown', cooldownActive ? durationText(cooldownSeconds) : 'ready');
+  const pos0 = (s.positions && s.positions[0]) || s.open_position || null;
+  const trail = s.last_trailing_report || null;
+  const trailingOn = isTrailingEnabled(cfg);
+  setText('trailingSl', pos0 ? money(pos0.stop_loss) : '--');
+  setText('trailingRef', trailingOn && trail ? money(trail.reference_price) : '--');
+  setText('trailingTarget', trailingOn && trail ? money(trail.target_sl) : '--');
+  setText('trailingStatus', trailingOn ? 'enabled' : 'disabled');
+  renderOpenPositionBoard(s, cfg, trail, isBoth);
+  renderSignalChecks(sig, cfg, trail, markets, currentViewSymbol);
+
+  document.getElementById('runDot').className = 'dot ' + (s.running ? 'on' : s.last_error ? 'warn' : '');
+  document.getElementById('btn-start').classList.toggle('dimmed', Boolean(s.running));
+  setText('runText', s.running ? 'Running' : s.status || 'Idle');
+  document.getElementById('modePaper').classList.toggle('active', cfg.mode !== 'live');
+  document.getElementById('modeLive').classList.toggle('active', cfg.mode === 'live');
+  updateStrategySettingsView(strategyMode);
+  showBanner(s.last_error || s.blocked_reason || (!cfg.allow_live_trading && cfg.mode === 'live' ? 'Live mode selected, but live trading is blocked in config.' : ''));
+
+  if (isBoth) {
+    const btc = markets.BTCUSD || {};
+    const xau = markets.XAUUSD || {};
+    setText('signal', 'BOTH');
+    setText('signalBig', strategyMode === 'sma50' ? 'SMA50 SIGNALS' : 'BOTH');
+    setText('reason', 'Overview of BTCUSD and XAUUSD');
+    setText('signalDetails', strategyMode === 'sma50' ? 'BTCUSD and XAUUSD monitored separately | SMA50' : 'Overview of BTCUSD and XAUUSD');
+    setText('btcAsk', money(btc.ask));
+    setText('btcBid', 'Bid ' + money(btc.bid));
+    setText('btcSignal', `ATR ${money(btc.signals?.atr_price)} | ${(btc.signals?.combined || 'neutral').toUpperCase()}`);
+    setText('xauAsk', money(xau.ask));
+    setText('xauBid', 'Bid ' + money(xau.bid));
+    setText('xauSignal', `ATR ${money(xau.signals?.atr_price)} | ${(xau.signals?.combined || 'neutral').toUpperCase()}`);
+    document.getElementById('strategySig').textContent = 'Multi-market overview';
+    document.getElementById('emaSig').textContent = 'BTC ' + ((btc.signals?.ema?.signal || '--').toUpperCase());
+    document.getElementById('rsiSig').textContent = 'XAU ' + ((xau.signals?.ema?.signal || '--').toUpperCase());
+    document.getElementById('paperPnl').textContent = money((btc.paper_pnl || 0) + (xau.paper_pnl || 0));
+    document.getElementById('atrPnl').textContent = 'See market cards';
+    document.getElementById('atrGate').textContent = 'Select BTCUSD or XAUUSD';
+    document.getElementById('atrThreshold').textContent = 'Per symbol';
+    document.getElementById('smaCooldown').textContent = 'per symbol';
+    document.getElementById('trailingSl').textContent = '--';
+    document.getElementById('trailingRef').textContent = '--';
+    document.getElementById('trailingTarget').textContent = '--';
+    document.getElementById('trailingStatus').textContent = 'select BTCUSD or XAUUSD to manage a single market';
+    document.getElementById('chart').parentElement.style.display = 'none';
+    document.getElementById('quickToolbar').style.opacity = '0.7';
+  } else {
+    document.getElementById('chart').parentElement.style.display = '';
+    document.getElementById('quickToolbar').style.opacity = '1';
+  }
+
+  fillSettings(cfg);
+  renderPositions(s.positions || [], s.paper_position, s);
+  renderTrades(data.trade_page || {items: data.trades || [], page: currentTradePage, page_size: tradePageSize, total: (data.trades || []).length, pages: 1});
+}
+
+function numberOrNull(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function positionCurrentPrice(position, state) {
+  const current = numberOrNull(position.current ?? position.current_price ?? position.price_current);
+  if (current !== null && current > 0) return current;
+  const ask = numberOrNull(state.ask ?? state.price);
+  if (ask !== null && ask > 0) return ask;
+  return numberOrNull(position.open ?? position.entry_price);
+}
+
+function positionPnl(position, currentPrice) {
+  const reported = numberOrNull(position.profit ?? position.pnl ?? position.unrealized);
+  if (reported !== null) return reported;
+  const entry = numberOrNull(position.open ?? position.entry_price);
+  const volume = numberOrNull(position.volume ?? position.lot_size);
+  if (entry === null || currentPrice === null || volume === null) return null;
+  const direction = String(position.type || '').toUpperCase() === 'SELL' ? -1 : 1;
+  return (currentPrice - entry) * volume * direction;
+}
+
+function positionUpdatedAt(position, state) {
+  const raw = position.time || position.opened_at || state.last_update;
+  if (!raw) return '--';
+  const text = String(raw);
+  return text.includes('T') ? text.replace('T', ' ').split('+')[0] : text;
+}
+
+function atrForSymbol(symbol, state) {
+  const normalized = String(symbol || state.symbol || '').toUpperCase();
+  const marketAtr = state.markets?.[normalized]?.signals?.atr_price;
+  const stateAtr = String(state.symbol || '').toUpperCase() === normalized ? state.signals?.atr_price : null;
+  return marketAtr ?? stateAtr ?? null;
+}
+
+function trailStatusText(trailingOn) {
+  return trailingOn ? 'enabled' : 'disabled';
+}
+
+function renderOpenPositionBoard(state, cfg, trail, isBoth) {
+  const board = document.getElementById('openPositionBoard');
+  if (!board) return;
+  const liveRows = Array.isArray(state.positions) ? [...state.positions] : [];
+  const paperRows = isBoth
+    ? Object.values(state.paper_positions || {})
+    : (state.paper_position ? [state.paper_position] : []);
+  const rows = [...liveRows, ...paperRows].filter(Boolean);
+  if (!rows.length) {
+    board.innerHTML = '<div class="position-empty">No open positions</div>';
+    return;
+  }
+  const trailingOn = isTrailingEnabled(cfg);
+  board.innerHTML = rows.map(position => {
+    const side = String(position.type || '').toUpperCase() || '--';
+    const symbol = position.symbol || state.symbol || '--';
+    const entry = numberOrNull(position.open ?? position.entry_price);
+    const current = positionCurrentPrice(position, state);
+    const brokerStopLoss = numberOrNull(position.stop_loss ?? position.sl);
+    const stopLoss = numberOrNull(position.fixed_stop_loss ?? position.initial_stop_loss ?? position.stop_loss ?? position.sl);
+    const target = numberOrNull(position.fixed_take_profit ?? position.initial_take_profit ?? position.take_profit ?? position.tp);
+    const lotSize = position.volume ?? position.lot_size ?? position.qty ?? '--';
+    const pnl = positionPnl(position, current);
+    const currentAtr = atrForSymbol(symbol, state);
+    const entryAtr = numberOrNull(position.entry_atr_price ?? position.atr_price);
+    const atrText = currentAtr === null || currentAtr === undefined || currentAtr === ''
+      ? (entryAtr === null ? '--' : `${money(entryAtr)} pts entry`)
+      : window.atrText(currentAtr);
+    const matchingTrail = Array.isArray(state.trailing_reports)
+      ? state.trailing_reports.find(item => String(item.position_id || '') === String(position.id || position.position_id || ''))
+      : null;
+    const trailInfo = matchingTrail || trail || null;
+    const trailValue = brokerStopLoss !== null ? brokerStopLoss : (trailInfo?.target_sl !== undefined && trailInfo?.target_sl !== null ? trailInfo.target_sl : null);
+    const trailText = trailingOn ? (trailValue !== null ? boardMoney(trailValue) : '--') : '--';
+    const trailStatus = trailStatusText(trailingOn);
+    const pnlClassName = pnl === null ? 'muted' : (Number(pnl) >= 0 ? 'gain' : 'loss');
+    const sideClass = side === 'SELL' ? 'side-badge sell' : 'side-badge';
+    return `
+      <div class="open-position-card">
+        <div class="open-position-head">
+          <span class="${sideClass}">${side}</span>
+          <span class="position-symbol">${symbol}</span>
+        </div>
+        <div class="position-row"><span class="position-key">Entry price</span><span class="position-val price">${boardMoney(entry)}</span></div>
+        <div class="position-row"><span class="position-key">Current price</span><span class="position-val price">${boardMoney(current)}</span></div>
+        <div class="position-row"><span class="position-key">Stop loss</span><span class="position-val price loss">${boardMoney(stopLoss)}</span></div>
+        <div class="position-row"><span class="position-key">Trailing SL</span><span class="position-val price loss">${trailText}</span></div>
+        <div class="position-row"><span class="position-key">Trail status</span><span class="position-val note">${trailStatus}</span></div>
+        <div class="position-row"><span class="position-key">Target</span><span class="position-val price gain">${boardMoney(target)}</span></div>
+        <div class="position-row"><span class="position-key">ATR</span><span class="position-val price amber">${atrText}</span></div>
+        <div class="position-row"><span class="position-key">Lot size</span><span class="position-val">${lotSize}</span></div>
+        <div class="position-row"><span class="position-key">Current price updated</span><span class="position-val">${positionUpdatedAt(position, state)}</span></div>
+        <div class="position-row"><span class="position-key">Unrealized P&L</span><span class="position-val price ${pnlClassName}">${pnl === null ? '--' : boardMoney(pnl)}</span></div>
+      </div>`;
+  }).join('');
+}
+
+function fillSettings(cfg) {
+  const map = {
+    cfg_symbol: cfg.symbol,
+    cfg_run_scope: cfg.run_scope || cfg.symbol,
+    cfg_volume_btc: cfg.volume_btc ?? cfg.volume,
+    cfg_volume_xau: cfg.volume_xau ?? cfg.volume,
+    cfg_timeframe: cfg.candle_timeframe,
+    cfg_sl: cfg.sl_pct,
+    cfg_trailing: cfg.trailing_sl_pct ?? cfg.trailing_step_points,
+    cfg_trailing_buffer: cfg.trailing_buffer_multiplier,
+    cfg_break_even_trigger: cfg.break_even_trigger_points ?? 114,
+    cfg_break_even_offset: cfg.break_even_offset_points ?? 0,
+    cfg_atr_period: cfg.atr_period ?? 14,
+    cfg_atr_min_points_btc: cfg.atr_min_points_btc ?? cfg.atr_min_points ?? 53,
+    cfg_atr_min_points_xau: cfg.atr_min_points_xau ?? cfg.atr_min_points ?? 53,
+    cfg_rr: cfg.risk_reward,
+    cfg_vantage_url: cfg.vantage_web_trade_url,
+    cfg_vantage_username: cfg.vantage_username,
+    cfg_vantage_password_saved: cfg.has_vantage_password ? 'yes' : 'no',
+    cfg_kattyy_lookback: cfg.kattyy_lookback_period,
+    cfg_kattyy_rr: cfg.kattyy_rr_ratio,
+    cfg_kattyy_trend: cfg.kattyy_trend_period,
+    cfg_kattyy_filter: String(Boolean(cfg.kattyy_use_trend_filter)),
+    cfg_kattyy_buffer_pct: cfg.kattyy_breakout_buffer_pct,
+    cfg_kattyy_buffer_atr: cfg.kattyy_breakout_atr_multiplier,
+    cfg_kattyy_aggressive: String(Boolean(cfg.kattyy_aggressive_mode)),
+    cfg_kattyy_entry_mode: cfg.kattyy_entry_mode || 'none',
+    cfg_kattyy_session_enabled: String(Boolean(cfg.kattyy_session_filter_enabled)),
+    cfg_kattyy_session_start: cfg.kattyy_session_ist_start || '07:00',
+    cfg_kattyy_session_end: cfg.kattyy_session_ist_end || '01:00',
+    cfg_codex_fast_ema: cfg.codex_fast_ema ?? 6,
+    cfg_codex_slow_ema: cfg.codex_slow_ema ?? 21,
+    cfg_codex_trend_ema: cfg.codex_trend_ema ?? 50,
+    cfg_codex_breakout_lookback: cfg.codex_breakout_lookback ?? 10,
+    cfg_codex_atr_period: cfg.codex_atr_period ?? 14,
+    cfg_codex_min_atr_points: cfg.codex_min_atr_points ?? 20,
+    cfg_codex_max_atr_points: cfg.codex_max_atr_points ?? 500,
+    cfg_codex_volume_window: cfg.codex_volume_window ?? 20,
+    cfg_codex_volume_multiplier: cfg.codex_volume_multiplier ?? 1.5,
+    cfg_codex_min_body_atr: cfg.codex_min_body_atr ?? 0.05,
+    cfg_codex_sl_points: cfg.codex_sl_points ?? 160,
+    cfg_codex_min_sl_points: cfg.codex_min_sl_points ?? 80,
+    cfg_codex_max_sl_points: cfg.codex_max_sl_points ?? 160,
+    cfg_codex_rr: cfg.codex_rr ?? 4,
+    cfg_codex_session_enabled: String(Boolean(cfg.codex_session_filter_enabled ?? true)),
+    cfg_codex_session_start: cfg.codex_session_utc_start ?? 13,
+    cfg_codex_session_end: cfg.codex_session_utc_end ?? 21,
+    cfg_sma_volume_btc: cfg.volume_btc ?? cfg.volume,
+    cfg_sma_timeframe: cfg.candle_timeframe,
+    cfg_sma_live: String(Boolean(cfg.allow_live_trading)),
+    cfg_sma_length: cfg.sma_length ?? 50,
+    cfg_sma_source: cfg.sma_source || 'close',
+    cfg_sma_offset: cfg.sma_offset ?? 0,
+    cfg_sma_confirm_points: cfg.sma_confirm_points ?? 30,
+    cfg_sma_tp_points: cfg.sma_tp_points ?? 100,
+    cfg_sma_sl_points: cfg.sma_sl_points ?? 30,
+    cfg_sma_trailing_points: cfg.sma_trailing_points ?? 0,
+    cfg_sma_point_size: cfg.sma_point_size ?? 1,
+    cfg_sma_post_sl_cooldown_minutes: cfg.sma_post_sl_cooldown_minutes ?? 40,
+    cfg_sma_session_enabled: String(Boolean(cfg.sma_session_filter_enabled ?? true)),
+    cfg_sma_session_timezone: cfg.sma_session_timezone || 'India (IST)',
+    cfg_sma_asian_session_start: cfg.sma_asian_session_start || '04:00',
+    cfg_sma_asian_session_end: cfg.sma_asian_session_end || '10:00',
+    cfg_sma_london_session_start: cfg.sma_london_session_start || '13:00',
+    cfg_sma_london_session_end: cfg.sma_london_session_end || '23:59',
+    cfg_sma_new_york_session_start: cfg.sma_new_york_session_start || '00:00',
+    cfg_sma_new_york_session_end: cfg.sma_new_york_session_end || '03:00',
+    cfg_adaptive_atr_length: cfg.adaptive_st_atr_length ?? 10,
+    cfg_adaptive_factor: cfg.adaptive_st_supertrend_factor ?? 3,
+    cfg_adaptive_training_period: cfg.adaptive_st_training_period ?? 100,
+    cfg_adaptive_high_pct: cfg.adaptive_st_high_vol_percentile ?? 0.75,
+    cfg_adaptive_medium_pct: cfg.adaptive_st_medium_vol_percentile ?? 0.5,
+    cfg_adaptive_low_pct: cfg.adaptive_st_low_vol_percentile ?? 0.25,
+    cfg_ml_model_path: cfg.ml_model_path,
+    cfg_ml_lookback_window: cfg.ml_lookback_window,
+    cfg_ml_confidence_threshold: cfg.ml_confidence_threshold,
+    cfg_ml_prediction_horizon: cfg.ml_prediction_horizon,
+    cfg_ml_retrain_interval_minutes: cfg.ml_retrain_interval_minutes,
+    cfg_ml_supertrend_period: cfg.ml_supertrend_period,
+    cfg_ml_supertrend_multiplier: cfg.ml_supertrend_multiplier,
+    cfg_ml_use_trend_filter: String(Boolean(cfg.ml_use_trend_filter)),
+    cfg_poll: cfg.poll_seconds,
+    cfg_fast: cfg.fast_ema,
+    cfg_slow: cfg.slow_ema,
+    cfg_rsi_period: cfg.rsi_period,
+    cfg_rsi_buy: cfg.rsi_buy_above,
+    cfg_rsi_sell: cfg.rsi_sell_below,
+    cfg_live: String(Boolean(cfg.allow_live_trading))
+  };
+  for (const [id, value] of Object.entries(map)) {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = value;
+  }
+  const vantagePassword = document.getElementById('cfg_vantage_password');
+  if (vantagePassword && document.activeElement !== vantagePassword) vantagePassword.value = '';
+  updateStrategySettingsView(cfg.strategy_mode);
+  const btStrategy = document.getElementById('bt_strategy');
+  if (btStrategy && document.activeElement !== btStrategy) btStrategy.value = String(cfg.strategy_mode || 'ema').toLowerCase();
+}
+
+function renderPositions(positions, paper, state = {}) {
+  const body = document.getElementById('positionsBody');
+  const rows = [...positions];
+  if (paper) rows.push(paper);
+  body.innerHTML = rows.length ? rows.map(p => `
+    <tr>
+      <td>${p.id || ''}</td><td>${p.type || ''}</td><td>${p.volume || ''}</td>
+      <td>${money(p.open)}</td><td>${money(p.stop_loss)}</td><td>${money(p.take_profit)}</td>
+      <td>${atrText(atrForSymbol(p.symbol, state) ?? p.atr_price)}</td>
+      <td class="${Number(p.profit || p.pnl || 0) >= 0 ? 'green' : 'red'}">${money(p.profit ?? p.pnl)}</td>
+    </tr>`).join('') : '<tr><td colspan="8" class="sub">No open positions</td></tr>';
+}
+
+function istDateTimeParts(value) {
+  if (!value) return {date: '', time: '--'};
+  const text = String(value);
+  const normalized = text.includes('T') ? text : text.replace(' ', 'T');
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) {
+    const parts = text.split('T');
+    const date = parts[0] || '';
+    const time = (parts[1] || text).split('+')[0].split('Z')[0];
+    return {date, time: time || '--'};
+  }
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(parsed).map(part => [part.type, part.value]));
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}:${parts.second}`,
+  };
+}
+
+function renderTrades(trades) {
+  renderJournalSummary(trades?.summary || {});
+  renderJournalCalendar(trades?.calendar || {});
+  const body = document.getElementById('tradesBody');
+  const items = Array.isArray(trades?.items) ? trades.items : Array.isArray(trades) ? trades : [];
+  let lastDay = '';
+  const days = trades?.calendar?.days || {};
+  body.innerHTML = items.length ? items.map(t => {
+    const pnlValue = t.pnl ?? null;
+    const pnlClass = pnlValue === null || pnlValue === undefined || pnlValue === '' ? 'sub' : (Number(pnlValue || 0) >= 0 ? 'green' : 'red');
+    const entryParts = istDateTimeParts(t.time);
+    const exitParts = istDateTimeParts(t.exit_time);
+    const entryTime = entryParts.time;
+    const exitTime = t.exit_time ? exitParts.time : '--';
+    const dayKey = (t.exit_time ? exitParts.date : entryParts.date) || '';
+    const day = days[dayKey] || {};
+    const groupRow = dayKey && dayKey !== lastDay ? `<tr><td colspan="14" class="sub" style="background: var(--panel2); font-weight:700;">${dayKey} IST | ${day.trades || 0} trades | P/L ${money(day.pnl || 0)}</td></tr>` : '';
+    lastDay = dayKey || lastDay;
+    const isOpen = t.status === 'open';
+    const isAdjustment = t.status === 'adjustment';
+    const statusBadge = isAdjustment
+      ? '<span style="background: #0a84ff; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px;">ADJUST</span>'
+      : isOpen ? '<span style="background: #ff9500; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px;">OPEN</span>' : '<span style="background: #30d158; color: #fff; padding: 2px 6px; border-radius: 3px; font-size: 11px;">CLOSED</span>';
+    const exitPriceDisplay = isOpen || isAdjustment ? '--' : money(t.exit);
+    const signalParts = istDateTimeParts(t.signal_candle_time);
+    const signalTime = t.signal_candle_time ? signalParts.time : '--';
+    return groupRow + `
+    <tr style="${isOpen ? 'background: rgba(255, 149, 0, .05);' : ''}">
+      <td>${statusBadge}</td><td>${entryTime}</td><td>${signalTime}</td><td>${exitTime}</td><td>${t.mode || ''}</td><td>${t.type || ''}</td>
+      <td>${t.volume || ''}</td><td>${isAdjustment ? '--' : money(t.open)}</td><td>${exitPriceDisplay}</td><td>${isAdjustment ? '--' : money(t.stop_loss)}</td><td>${isAdjustment ? '--' : money(t.take_profit)}</td>
+      <td>${atrText(t.atr_price ?? t.exit_atr_price ?? t.entry_atr_price)}</td><td class="${pnlClass}" style="font-weight: bold;">${money(pnlValue)}</td><td>${t.signal_reason || t.exit_reason || ''}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="14" class="sub">No trades yet</td></tr>';
+  renderTradePager(trades);
+}
+
+function impactClass(impact) {
+  const value = String(impact || '').toLowerCase();
+  if (value === 'high') return 'impact-badge impact-high';
+  if (value === 'medium') return 'impact-badge impact-medium';
+  return 'impact-badge impact-low';
+}
+
+function renderNews(data) {
+  const events = Array.isArray(data.events) ? data.events : [];
+  const now = new Date();
+  const next = events.find(row => new Date(row.datetime_ist).getTime() >= now.getTime()) || null;
+  const high = events.filter(row => String(row.impact || '').toLowerCase() === 'high').length;
+  const medium = events.filter(row => String(row.impact || '').toLowerCase() === 'medium').length;
+  setText('newsTotal', events.length);
+  setText('newsHigh', high);
+  setText('newsMedium', medium);
+  setText('newsNextTime', next ? next.time_ist : '--');
+  setText('newsNextTitle', next ? `${next.currency} ${next.title}` : 'No more events today');
+  setText('newsFetchedAt', data.fetched_at ? `Fetched ${data.fetched_at.replace('T', ' ')}` : '--');
+  setText('newsMeta', `${data.date_ist || '--'} | Times converted to IST | ${data.source || 'Calendar feed'}`);
+  const body = document.getElementById('newsBody');
+  body.innerHTML = events.length ? events.map(row => {
+    const components = Array.isArray(row.components) ? row.components : [];
+    return `
+      <tr>
+        <td>${escapeHtml(row.time_ist)}</td>
+        <td><span class="${impactClass(row.impact)}">${escapeHtml(row.impact || 'Unknown')}</span></td>
+        <td>${escapeHtml(row.currency)}</td>
+        <td>${escapeHtml(row.title)}</td>
+        <td>${escapeHtml(row.actual || '--')}</td>
+        <td>${escapeHtml(row.forecast || '--')}</td>
+        <td>${escapeHtml(row.previous || '--')}</td>
+        <td><div class="component-list">${components.map(item => `<span class="component-chip">${escapeHtml(item)}</span>`).join('')}</div></td>
+      </tr>
+    `;
+  }).join('') : '<tr><td colspan="8" class="sub">No calendar events found for today in IST</td></tr>';
+}
+
+async function loadNews(force=false) {
+  try {
+    const data = await api(`/api/news${force ? '?force=true' : ''}`);
+    renderNews(data);
+  } catch (err) {
+    setText('newsMeta', err.message);
+    document.getElementById('newsBody').innerHTML = '<tr><td colspan="8" class="sub">Unable to load market news</td></tr>';
+  }
+}
+
+function setMoneyClass(id, value) {
+  const el = document.getElementById(id);
+  const hasValue = value !== null && value !== undefined && value !== '' && !Number.isNaN(Number(value));
+  el.textContent = hasValue ? money(value) : '--';
+  el.classList.remove('green', 'red', 'sub');
+  el.classList.add(hasValue ? (Number(value) >= 0 ? 'green' : 'red') : 'sub');
+}
+
+function renderJournalSummary(summary) {
+  setText('journalTotalTrades', summary.total_trades ?? 0);
+  setText('journalTradeSplit', `Closed ${summary.closed_trades ?? 0} / Open ${summary.open_trades ?? 0}`);
+  setMoneyClass('journalRealizedPnl', summary.realized_pnl);
+  setMoneyClass('journalOpenPnl', summary.open_pnl);
+  setMoneyClass('journalNetPnl', summary.net_pnl);
+  setText('journalWinRate', `${money(summary.win_rate || 0)}%`);
+  setText('journalWinLoss', `Wins ${summary.winning_trades ?? 0} / Losses ${summary.losing_trades ?? 0}`);
+}
+
+function isoDateLocal(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function monthLabel(date) {
+  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
+
+function shiftJournalMonth(delta) {
+  if (delta === 0) {
+    journalMonthDate = new Date();
+  } else {
+    journalMonthDate = new Date(journalMonthDate.getFullYear(), journalMonthDate.getMonth() + delta, 1);
+  }
+  renderJournalCalendar({ days: journalCalendarDays });
+}
+
+function renderJournalCalendar(calendar) {
+  journalCalendarDays = calendar.days || journalCalendarDays || {};
+  const grid = document.getElementById('journalCalendar');
+  if (!grid) return;
+  const title = document.getElementById('journalCalendarTitle');
+  const year = journalMonthDate.getFullYear();
+  const month = journalMonthDate.getMonth();
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const mondayOffset = (first.getDay() + 6) % 7;
+  let monthTrades = 0;
+  let monthPnl = 0;
+  for (const [key, row] of Object.entries(journalCalendarDays)) {
+    const [y, m] = key.split('-').map(Number);
+    if (y === year && m === month + 1) {
+      monthTrades += Number(row.trades || 0);
+      monthPnl += Number(row.pnl || 0);
+    }
+  }
+  if (title) title.textContent = `${monthLabel(journalMonthDate)} | ${monthTrades} trades | P/L ${money(monthPnl)}`;
+
+  const cells = [];
+  for (let i = 0; i < mondayOffset; i++) {
+    cells.push('<div class="day-cell empty"></div>');
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const key = isoDateLocal(date);
+    const row = journalCalendarDays[key] || { trades: 0, pnl: null, wins: 0, losses: 0, open: 0 };
+    const pnl = row.pnl;
+    const hasTrades = Number(row.trades || 0) > 0;
+    const cellClass = hasTrades && Number(pnl || 0) > 0 ? 'profit' : hasTrades && Number(pnl || 0) < 0 ? 'loss' : '';
+    const pnlText = hasTrades ? money(pnl || 0) : '--';
+    const openText = Number(row.open || 0) > 0 ? ` / ${row.open} open` : '';
+    cells.push(`
+      <div class="day-cell ${cellClass}">
+        <div class="day-num">${day}</div>
+        <div>
+          <div class="day-pnl">${pnlText}</div>
+          <div class="day-meta">${row.trades || 0} trades</div>
+          <div class="day-meta">${row.wins || 0}W / ${row.losses || 0}L${openText}</div>
+        </div>
+      </div>
+    `);
+  }
+  grid.innerHTML = cells.join('');
+}
+
+function renderTradePager(meta) {
+  const pager = document.getElementById('tradePager');
+  const pages = Number(meta?.pages || 1);
+  const page = Number(meta?.page || currentTradePage || 1);
+  const total = Number(meta?.total || 0);
+  const pageSize = Number(meta?.page_size || tradePageSize);
+  if (pages <= 1) {
+    pager.innerHTML = `<span class="meta">${total} trades</span>`;
+    return;
+  }
+  const windowSize = 4;
+  let start = Math.max(1, page - 1);
+  if (start + windowSize - 1 > pages) start = Math.max(1, pages - windowSize + 1);
+  const end = Math.min(pages, start + windowSize - 1);
+  const prevDisabled = page <= 1 ? 'disabled' : '';
+  const nextDisabled = page >= pages ? 'disabled' : '';
+  const buttons = [];
+  for (let p = start; p <= end; p++) {
+    buttons.push(`<button class="${p === page ? 'active' : ''}" onclick="goTradePage(${p})">${p}</button>`);
+  }
+  pager.innerHTML = `
+    <span class="meta">${total} trades, ${pageSize} per page</span>
+    <button ${prevDisabled} onclick="goTradePage(${page - 1})">Prev</button>
+    ${buttons.join('')}
+    <button ${nextDisabled} onclick="goTradePage(${page + 1})">Next</button>
+  `;
+}
+
+function showBanner(msg) {
+  const b = document.getElementById('banner');
+  b.textContent = msg || '';
+  b.classList.toggle('show', Boolean(msg));
+}
+
+function updateStrategySettingsView(strategyMode) {
+  const mode = String(strategyMode || 'ema').toLowerCase();
+  const isEma = mode === 'ema';
+  const isKattyy = mode === 'kattyy';
+  const isCodex = mode === 'codex';
+  const isSma50 = mode === 'sma50';
+  const isAdaptive = mode === 'adaptive_supertrend';
+  const isMl = mode === 'ml';
+  document.getElementById('strategyEma').classList.toggle('active', isEma);
+  document.getElementById('strategyKattyy').classList.toggle('active', isKattyy);
+  document.getElementById('strategyCodex').classList.toggle('active', isCodex);
+  document.getElementById('strategySma50').classList.toggle('active', isSma50);
+  document.getElementById('strategyAdaptive').classList.toggle('active', isAdaptive);
+  document.getElementById('strategyMl').classList.toggle('active', isMl);
+  document.getElementById('commonSettingsPage').classList.toggle('active', !isSma50);
+  document.getElementById('emaSettingsPage').classList.toggle('active', isEma);
+  document.getElementById('kattyySettingsPage').classList.toggle('active', isKattyy);
+  document.getElementById('codexSettingsPage').classList.toggle('active', isCodex);
+  document.getElementById('sma50SettingsPage').classList.toggle('active', isSma50);
+  document.getElementById('adaptiveSettingsPage').classList.toggle('active', isAdaptive);
+  document.getElementById('mlSettingsPage').classList.toggle('active', isMl);
+}
+
+let saveConfirmTimer = null;
+function showSaveConfirm(message) {
+  const el = document.getElementById('saveConfirm');
+  if (!el) return;
+  el.textContent = message || '';
+  if (saveConfirmTimer) clearTimeout(saveConfirmTimer);
+  if (message) {
+    saveConfirmTimer = setTimeout(() => {
+      el.textContent = '';
+    }, 2500);
+  }
+}
+
+async function setStrategy(strategy_mode) {
+  const data = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({strategy_mode})});
+  showSaveConfirm(data.message || 'Settings saved');
+  await loadState(currentTradePage);
+}
+
+async function setMode(mode) {
+  await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode})});
+  await loadState(currentTradePage);
+}
+
+async function saveConfig() {
+  const mode = String(appConfig?.strategy_mode || 'ema').toLowerCase();
+  const isSma50 = mode === 'sma50';
+  const payload = {
+    strategy_mode: mode,
+    symbol: isSma50 ? 'BTCUSD' : document.getElementById('cfg_symbol').value.trim().toUpperCase(),
+    run_scope: isSma50 ? 'BTCUSD' : document.getElementById('cfg_run_scope').value,
+    volume_btc: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
+    volume_xau: Number(document.getElementById('cfg_volume_xau').value),
+    volume: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
+    candle_timeframe: document.getElementById(isSma50 ? 'cfg_sma_timeframe' : 'cfg_timeframe').value,
+    sl_pct: Number(document.getElementById('cfg_sl').value),
+    trailing_step_points: 0,
+    trailing_sl_pct: Number(document.getElementById('cfg_trailing').value),
+    trailing_buffer_multiplier: Number(document.getElementById('cfg_trailing_buffer').value),
+    break_even_trigger_points: Number(document.getElementById('cfg_break_even_trigger').value),
+    break_even_offset_points: Number(document.getElementById('cfg_break_even_offset').value),
+    atr_period: Number(document.getElementById('cfg_atr_period').value),
+    atr_min_points_btc: Number(document.getElementById('cfg_atr_min_points_btc').value),
+    atr_min_points_xau: Number(document.getElementById('cfg_atr_min_points_xau').value),
+    atr_min_points: Number(document.getElementById('cfg_atr_min_points_btc').value),
+    risk_reward: Number(document.getElementById('cfg_rr').value),
+    kattyy_lookback_period: Number(document.getElementById('cfg_kattyy_lookback').value),
+    kattyy_rr_ratio: Number(document.getElementById('cfg_kattyy_rr').value),
+    kattyy_trend_period: Number(document.getElementById('cfg_kattyy_trend').value),
+    kattyy_use_trend_filter: document.getElementById('cfg_kattyy_filter').value === 'true',
+    kattyy_breakout_buffer_pct: Number(document.getElementById('cfg_kattyy_buffer_pct').value),
+    kattyy_breakout_atr_multiplier: Number(document.getElementById('cfg_kattyy_buffer_atr').value),
+    kattyy_aggressive_mode: document.getElementById('cfg_kattyy_aggressive').value === 'true',
+    kattyy_entry_mode: document.getElementById('cfg_kattyy_entry_mode').value,
+    kattyy_session_filter_enabled: document.getElementById('cfg_kattyy_session_enabled').value === 'true',
+    kattyy_session_ist_start: document.getElementById('cfg_kattyy_session_start').value || '07:00',
+    kattyy_session_ist_end: document.getElementById('cfg_kattyy_session_end').value || '01:00',
+    codex_fast_ema: Number(document.getElementById('cfg_codex_fast_ema').value),
+    codex_slow_ema: Number(document.getElementById('cfg_codex_slow_ema').value),
+    codex_trend_ema: Number(document.getElementById('cfg_codex_trend_ema').value),
+    codex_breakout_lookback: Number(document.getElementById('cfg_codex_breakout_lookback').value),
+    codex_atr_period: Number(document.getElementById('cfg_codex_atr_period').value),
+    codex_min_atr_points: Number(document.getElementById('cfg_codex_min_atr_points').value),
+    codex_max_atr_points: Number(document.getElementById('cfg_codex_max_atr_points').value),
+    codex_volume_window: Number(document.getElementById('cfg_codex_volume_window').value),
+    codex_volume_multiplier: Number(document.getElementById('cfg_codex_volume_multiplier').value),
+    codex_min_body_atr: Number(document.getElementById('cfg_codex_min_body_atr').value),
+    codex_sl_points: Number(document.getElementById('cfg_codex_sl_points').value),
+    codex_min_sl_points: Number(document.getElementById('cfg_codex_min_sl_points').value),
+    codex_max_sl_points: Number(document.getElementById('cfg_codex_max_sl_points').value),
+    codex_rr: Number(document.getElementById('cfg_codex_rr').value),
+    codex_session_filter_enabled: document.getElementById('cfg_codex_session_enabled').value === 'true',
+    codex_session_utc_start: Number(document.getElementById('cfg_codex_session_start').value),
+    codex_session_utc_end: Number(document.getElementById('cfg_codex_session_end').value),
+    sma_length: Number(document.getElementById('cfg_sma_length').value),
+    sma_source: document.getElementById('cfg_sma_source').value,
+    sma_offset: Number(document.getElementById('cfg_sma_offset').value),
+    sma_confirm_points: Number(document.getElementById('cfg_sma_confirm_points').value),
+    sma_tp_points: Number(document.getElementById('cfg_sma_tp_points').value),
+    sma_sl_points: Number(document.getElementById('cfg_sma_sl_points').value),
+    sma_trailing_points: Number(document.getElementById('cfg_sma_trailing_points').value),
+    sma_point_size: Number(document.getElementById('cfg_sma_point_size').value),
+    sma_post_sl_cooldown_minutes: Number(document.getElementById('cfg_sma_post_sl_cooldown_minutes').value),
+    sma_reentry_breakout_points: 0,
+    sma_chop_filter_enabled: false,
+    sma_chop_lookback_bars: 45,
+    sma_chop_max_range_points: 0,
+    sma_session_filter_enabled: document.getElementById('cfg_sma_session_enabled').value === 'true',
+    sma_session_timezone: document.getElementById('cfg_sma_session_timezone').value,
+    sma_asian_session_start: document.getElementById('cfg_sma_asian_session_start').value || '00:00',
+    sma_asian_session_end: document.getElementById('cfg_sma_asian_session_end').value || '00:00',
+    sma_london_session_start: document.getElementById('cfg_sma_london_session_start').value || '00:00',
+    sma_london_session_end: document.getElementById('cfg_sma_london_session_end').value || '00:00',
+    sma_new_york_session_start: document.getElementById('cfg_sma_new_york_session_start').value || '00:00',
+    sma_new_york_session_end: document.getElementById('cfg_sma_new_york_session_end').value || '00:00',
+    adaptive_st_atr_length: Number(document.getElementById('cfg_adaptive_atr_length').value),
+    adaptive_st_supertrend_factor: Number(document.getElementById('cfg_adaptive_factor').value),
+    adaptive_st_training_period: Number(document.getElementById('cfg_adaptive_training_period').value),
+    adaptive_st_high_vol_percentile: Number(document.getElementById('cfg_adaptive_high_pct').value),
+    adaptive_st_medium_vol_percentile: Number(document.getElementById('cfg_adaptive_medium_pct').value),
+    adaptive_st_low_vol_percentile: Number(document.getElementById('cfg_adaptive_low_pct').value),
+    ml_model_path: document.getElementById('cfg_ml_model_path').value.trim(),
+    ml_lookback_window: Number(document.getElementById('cfg_ml_lookback_window').value),
+    ml_confidence_threshold: Number(document.getElementById('cfg_ml_confidence_threshold').value),
+    ml_prediction_horizon: Number(document.getElementById('cfg_ml_prediction_horizon').value),
+    ml_retrain_interval_minutes: Number(document.getElementById('cfg_ml_retrain_interval_minutes').value),
+    ml_supertrend_period: Number(document.getElementById('cfg_ml_supertrend_period').value),
+    ml_supertrend_multiplier: Number(document.getElementById('cfg_ml_supertrend_multiplier').value),
+    ml_use_trend_filter: document.getElementById('cfg_ml_use_trend_filter').value === 'true',
+    poll_seconds: Number(document.getElementById('cfg_poll').value),
+    fast_ema: Number(document.getElementById('cfg_fast').value),
+    slow_ema: Number(document.getElementById('cfg_slow').value),
+    rsi_period: Number(document.getElementById('cfg_rsi_period').value),
+    rsi_buy_above: Number(document.getElementById('cfg_rsi_buy').value),
+    rsi_sell_below: Number(document.getElementById('cfg_rsi_sell').value),
+    vantage_web_trade_url: document.getElementById('cfg_vantage_url').value.trim(),
+    vantage_username: document.getElementById('cfg_vantage_username').value.trim(),
+    allow_live_trading: document.getElementById(isSma50 ? 'cfg_sma_live' : 'cfg_live').value === 'true'
+  };
+  const vantagePassword = document.getElementById('cfg_vantage_password').value;
+  if (vantagePassword) payload.vantage_password = vantagePassword;
+  const data = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  showSaveConfirm(data.message || 'Settings saved');
+  await loadState(currentTradePage);
+}
+
+async function startBot() { await api('/api/start', {method:'POST'}); await loadState(currentTradePage); }
+async function stopBot() { await api('/api/stop', {method:'POST'}); await loadState(currentTradePage); }
+async function refreshNow() { await api(`/api/refresh?page=${currentTradePage}&page_size=${tradePageSize}&symbol=${encodeURIComponent(currentViewSymbol)}`, {method:'POST'}); await loadState(currentTradePage); await loadChart(); }
+async function openVantage() {
+  try {
+    const data = await api('/api/open_vantage', {method:'POST'});
+    if (data.url) window.open(data.url, '_blank', 'noopener');
+    showBanner(data.message || 'Vantage web trade opened.');
+  } catch (err) {
+    showBanner(err.message);
+  }
+}
+async function refreshMarket() {
+  try {
+    const data = await api(`/api/refresh?page=${currentTradePage}&page_size=${tradePageSize}&symbol=${encodeURIComponent(currentViewSymbol)}`, {method:'POST'});
+    render(data);
+  } catch (err) {
+    showBanner(err.message);
+  }
+}
+async function manualOrder(type) {
+  if (currentViewSymbol === 'BOTH') {
+    showBanner('Select BTCUSD or XAUUSD to place a manual order.');
+    return;
+  }
+  await api('/api/manual_order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type, symbol: currentViewSymbol})});
+  await loadState(currentTradePage);
+}
+
+async function goTradePage(page) {
+  currentTradePage = Math.max(1, Number(page) || 1);
+  await loadState(currentTradePage);
+}
+
+function shortDateTime(value) {
+  if (!value) return '--';
+  const parts = String(value).split('T');
+  return parts.length > 1 ? `${parts[0]} ${parts[1].split('+')[0]}` : value;
+}
+
+async function runBacktest() {
+  const status = document.getElementById('bt_status');
+  status.textContent = 'Running...';
+  try {
+    const capitalInput = document.getElementById('bt_capital');
+    const startingCapital = Number(capitalInput.value);
+    if (!Number.isFinite(startingCapital) || startingCapital < 0) {
+      throw new Error('Enter a valid starting capital');
+    }
+    const payload = {
+      strategy: document.getElementById('bt_strategy').value,
+      from_date: document.getElementById('bt_from').value,
+      to_date: document.getElementById('bt_to').value,
+      starting_capital: startingCapital
+    };
+    const data = await api('/api/backtest', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    renderBacktest(data.summary || {}, data.trades || []);
+    status.textContent = data.summary?.error || `${data.summary?.candles || 0} candles`;
+  } catch (err) {
+    status.textContent = '';
+    showBanner(err.message);
+  }
+}
+
+function renderBacktest(summary, trades) {
+  setText('bt_total', summary.total_trades ?? 0);
+  setText('bt_wins', summary.winning_trades ?? 0);
+  setText('bt_losses', summary.losing_trades ?? 0);
+  setMoneyClass('bt_pnl', summary.net_pnl);
+  setMoneyClass('bt_final', summary.final_capital);
+  setMoneyClass('bt_dd', summary.max_drawdown);
+  setText('bt_return', `Return ${money(summary.return_pct || 0)}% | DD ${money(summary.max_drawdown_pct || 0)}% | Lot ${summary.lot_size ?? '--'} | Comm ${money(summary.total_commission || 0)}`);
+  const body = document.getElementById('backtestBody');
+  body.innerHTML = trades.length ? trades.map(t => {
+    const cls = Number(t.pnl || 0) >= 0 ? 'green' : 'red';
+    return `<tr>
+      <td>${shortDateTime(t.entry_time)}</td><td>${shortDateTime(t.exit_time)}</td><td>${t.type || ''}</td>
+      <td>${t.lot_size ?? ''}</td><td>${money(t.entry_price)}</td><td>${money(t.exit_price)}</td><td class="${cls}">${money(t.pnl)}</td><td>${money(t.capital)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="sub">No backtest trades</td></tr>';
+}
+
+async function loadChart() {
+  try {
+    if (currentViewSymbol === 'BOTH') return;
+    const data = await api(`/api/candles?symbol=${encodeURIComponent(currentViewSymbol)}`);
+    drawChart(data.candles || []);
+  } catch (err) {
+    showBanner(err.message);
+  }
+}
+
+function drawChart(rows) {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (!rows.length) return;
+  const pad = 28;
+  const highs = rows.map(r => r.high);
+  const lows = rows.map(r => r.low);
+  const max = Math.max(...highs);
+  const min = Math.min(...lows);
+  const w = (canvas.width - pad * 2) / rows.length;
+  const y = v => pad + (max - v) / (max - min || 1) * (canvas.height - pad * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.beginPath();
+  for (let i=0;i<5;i++) {
+    const yy = pad + i * (canvas.height - pad * 2) / 4;
+    ctx.moveTo(pad, yy); ctx.lineTo(canvas.width - pad, yy);
+  }
+  ctx.stroke();
+  rows.forEach((r, i) => {
+    const x = pad + i * w + w / 2;
+    const up = r.close >= r.open;
+    ctx.strokeStyle = up ? '#30d158' : '#ff453a';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath(); ctx.moveTo(x, y(r.high)); ctx.lineTo(x, y(r.low)); ctx.stroke();
+    const top = y(Math.max(r.open, r.close));
+    const bot = y(Math.min(r.open, r.close));
+    ctx.fillRect(x - Math.max(2, w*.3), top, Math.max(3, w*.6), Math.max(2, bot - top));
+  });
+}
+
+currentViewSymbol = readViewSymbol();
+updateViewButtons();
+document.addEventListener('change', event => {
+  const input = event.target;
+  if (!input || !input.matches?.('[data-notify-block]')) return;
+  setNotifyEnabled(input.dataset.notifyBlock, input.checked);
+  if (input.checked) {
+    primeSmaNotificationSound();
+  }
+});
+window.addEventListener('pointerdown', unlockSmaNotificationSound, { once: true });
+loadState(currentTradePage);
+loadChart();
+loadNews();
+setInterval(refreshMarket, 3000);
+setInterval(loadChart, 30000);
+setInterval(loadNews, 300000);
+</script>
+</body>
+</html>

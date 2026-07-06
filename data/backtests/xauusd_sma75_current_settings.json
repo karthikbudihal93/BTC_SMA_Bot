@@ -1,0 +1,97 @@
+{
+  "summary": {
+    "symbol": "XAUUSD",
+    "timeframe": "M1",
+    "rows": 60000,
+    "from": "2026-04-30 00:48:00+05:30",
+    "to": "2026-06-30 20:50:00+05:30",
+    "settings": {
+      "sma_length": 75,
+      "confirm_points": 50,
+      "sl_points": 100.0,
+      "tp_points": 400.0,
+      "trailing_points": 200.0,
+      "cooldown_minutes": 40.0,
+      "lot": 0.01
+    },
+    "total_trades": 5,
+    "winning_trades": 1,
+    "losing_trades": 4,
+    "win_rate": 20.0,
+    "net_pnl": -3.54,
+    "final_capital": 1633.11,
+    "max_drawdown": 3.54,
+    "profit_factor": 0.12,
+    "gross_profit": 0.46,
+    "gross_loss": -4.0,
+    "full_sl_count": 4,
+    "tp_count": 0
+  },
+  "last_20_trades": [
+    {
+      "entry_time": "2026-05-01 22:43:00+05:30",
+      "exit_time": "2026-05-04 18:33:00+05:30",
+      "type": "LONG",
+      "entry": 4658.57,
+      "exit": 4558.57,
+      "fixed_sl": 4558.57,
+      "final_sl": 4558.57,
+      "tp": 5058.57,
+      "pnl": -1.0,
+      "exit_reason": "sl",
+      "full_sl": true
+    },
+    {
+      "entry_time": "2026-05-04 23:52:00+05:30",
+      "exit_time": "2026-05-06 09:25:00+05:30",
+      "type": "SHORT",
+      "entry": 4515.48,
+      "exit": 4615.48,
+      "fixed_sl": 4615.48,
+      "final_sl": 4615.48,
+      "tp": 4115.48,
+      "pnl": -1.0,
+      "exit_reason": "sl",
+      "full_sl": true
+    },
+    {
+      "entry_time": "2026-05-19 22:02:00+05:30",
+      "exit_time": "2026-05-21 10:11:00+05:30",
+      "type": "SHORT",
+      "entry": 4470.41,
+      "exit": 4570.41,
+      "fixed_sl": 4570.41,
+      "final_sl": 4570.41,
+      "tp": 4070.41,
+      "pnl": -1.0,
+      "exit_reason": "sl",
+      "full_sl": true
+    },
+    {
+      "entry_time": "2026-06-12 02:03:00+05:30",
+      "exit_time": "2026-06-19 10:37:00+05:30",
+      "type": "LONG",
+      "entry": 4136.0,
+      "exit": 4182.27,
+      "fixed_sl": 4036.0,
+      "final_sl": 4182.27,
+      "tp": 4536.0,
+      "pnl": 0.46,
+      "exit_reason": "sl",
+      "full_sl": false
+    },
+    {
+      "entry_time": "2026-06-24 21:32:00+05:30",
+      "exit_time": "2026-06-26 22:27:00+05:30",
+      "type": "SHORT",
+      "entry": 3972.65,
+      "exit": 4072.65,
+      "fixed_sl": 4072.65,
+      "final_sl": 4072.65,
+      "tp": 3572.65,
+      "pnl": -1.0,
+      "exit_reason": "sl",
+      "full_sl": true
+    }
+  ]
+}

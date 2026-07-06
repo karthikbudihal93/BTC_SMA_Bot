@@ -1,0 +1,1203 @@
+{
+  "rows": 15350,
+  "tested": 135552,
+  "elapsed_sec": 11184.18,
+  "top": [
+    {
+      "net_pnl": 2415.0,
+      "final_capital": 4051.65,
+      "total_trades": 56,
+      "wins": 21,
+      "losses": 35,
+      "win_rate": 37.5,
+      "max_drawdown": 375.0,
+      "profit_factor": 1.92,
+      "blocked_cooldown": 37,
+      "blocked_chop": 8,
+      "params": {
+        "confirm": 50,
+        "sl": 250,
+        "tp": 800,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 30,
+        "chop_max": 140
+      }
+    },
+    {
+      "net_pnl": 2287.5,
+      "final_capital": 3924.15,
+      "total_trades": 62,
+      "wins": 15,
+      "losses": 47,
+      "win_rate": 24.19,
+      "max_drawdown": 375.0,
+      "profit_factor": 2.3,
+      "blocked_cooldown": 80,
+      "blocked_chop": 30,
+      "params": {
+        "confirm": 50,
+        "sl": 125,
+        "tp": 900,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    },
+    {
+      "net_pnl": 2272.5,
+      "final_capital": 3909.15,
+      "total_trades": 48,
+      "wins": 15,
+      "losses": 33,
+      "win_rate": 31.25,
+      "max_drawdown": 405.0,
+      "profit_factor": 2.02,
+      "blocked_cooldown": 29,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 75,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2250.0,
+      "final_capital": 3886.65,
+      "total_trades": 45,
+      "wins": 15,
+      "losses": 30,
+      "win_rate": 33.33,
+      "max_drawdown": 525.0,
+      "profit_factor": 2.0,
+      "blocked_cooldown": 23,
+      "blocked_chop": 3,
+      "params": {
+        "confirm": 75,
+        "sl": 250,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 2175.0,
+      "final_capital": 3811.65,
+      "total_trades": 59,
+      "wins": 13,
+      "losses": 46,
+      "win_rate": 22.03,
+      "max_drawdown": 375.0,
+      "profit_factor": 2.26,
+      "blocked_cooldown": 78,
+      "blocked_chop": 28,
+      "params": {
+        "confirm": 50,
+        "sl": 125,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    },
+    {
+      "net_pnl": 2175.0,
+      "final_capital": 3811.65,
+      "total_trades": 46,
+      "wins": 15,
+      "losses": 31,
+      "win_rate": 32.61,
+      "max_drawdown": 600.0,
+      "profit_factor": 1.94,
+      "blocked_cooldown": 25,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 75,
+        "sl": 250,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2164.73,
+      "final_capital": 3801.38,
+      "total_trades": 133,
+      "wins": 41,
+      "losses": 92,
+      "win_rate": 30.83,
+      "max_drawdown": 324.7,
+      "profit_factor": 1.81,
+      "blocked_cooldown": 61,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 1000,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2160.0,
+      "final_capital": 3796.65,
+      "total_trades": 50,
+      "wins": 18,
+      "losses": 32,
+      "win_rate": 36.0,
+      "max_drawdown": 337.5,
+      "profit_factor": 2.0,
+      "blocked_cooldown": 21,
+      "blocked_chop": 17,
+      "params": {
+        "confirm": 100,
+        "sl": 225,
+        "tp": 800,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 2137.5,
+      "final_capital": 3774.15,
+      "total_trades": 50,
+      "wins": 15,
+      "losses": 35,
+      "win_rate": 30.0,
+      "max_drawdown": 405.0,
+      "profit_factor": 1.9,
+      "blocked_cooldown": 19,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 75,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 250,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2100.0,
+      "final_capital": 3736.65,
+      "total_trades": 56,
+      "wins": 20,
+      "losses": 36,
+      "win_rate": 35.71,
+      "max_drawdown": 375.0,
+      "profit_factor": 1.78,
+      "blocked_cooldown": 36,
+      "blocked_chop": 19,
+      "params": {
+        "confirm": 50,
+        "sl": 250,
+        "tp": 800,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    },
+    {
+      "net_pnl": 2091.53,
+      "final_capital": 3728.18,
+      "total_trades": 132,
+      "wins": 40,
+      "losses": 92,
+      "win_rate": 30.3,
+      "max_drawdown": 392.19,
+      "profit_factor": 1.78,
+      "blocked_cooldown": 60,
+      "blocked_chop": 4,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 1000,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": true,
+        "chop_bars": 30,
+        "chop_max": 140
+      }
+    },
+    {
+      "net_pnl": 2071.71,
+      "final_capital": 3708.36,
+      "total_trades": 135,
+      "wins": 42,
+      "losses": 93,
+      "win_rate": 31.11,
+      "max_drawdown": 324.7,
+      "profit_factor": 1.77,
+      "blocked_cooldown": 61,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 900,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2040.0,
+      "final_capital": 3676.65,
+      "total_trades": 46,
+      "wins": 14,
+      "losses": 32,
+      "win_rate": 30.43,
+      "max_drawdown": 472.5,
+      "profit_factor": 1.94,
+      "blocked_cooldown": 28,
+      "blocked_chop": 3,
+      "params": {
+        "confirm": 75,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 2025.0,
+      "final_capital": 3661.65,
+      "total_trades": 50,
+      "wins": 16,
+      "losses": 34,
+      "win_rate": 32.0,
+      "max_drawdown": 337.5,
+      "profit_factor": 1.88,
+      "blocked_cooldown": 20,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 100,
+        "sl": 225,
+        "tp": 900,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 0,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 2025.0,
+      "final_capital": 3661.65,
+      "total_trades": 69,
+      "wins": 15,
+      "losses": 54,
+      "win_rate": 21.74,
+      "max_drawdown": 412.5,
+      "profit_factor": 2.0,
+      "blocked_cooldown": 87,
+      "blocked_chop": 12,
+      "params": {
+        "confirm": 50,
+        "sl": 125,
+        "tp": 900,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 2025.0,
+      "final_capital": 3661.65,
+      "total_trades": 48,
+      "wins": 15,
+      "losses": 33,
+      "win_rate": 31.25,
+      "max_drawdown": 450.0,
+      "profit_factor": 1.82,
+      "blocked_cooldown": 4,
+      "blocked_chop": 50,
+      "params": {
+        "confirm": 50,
+        "sl": 250,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 50,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 2025.0,
+      "final_capital": 3661.65,
+      "total_trades": 48,
+      "wins": 15,
+      "losses": 33,
+      "win_rate": 31.25,
+      "max_drawdown": 450.0,
+      "profit_factor": 1.82,
+      "blocked_cooldown": 4,
+      "blocked_chop": 50,
+      "params": {
+        "confirm": 50,
+        "sl": 250,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 50,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 2010.0,
+      "final_capital": 3646.65,
+      "total_trades": 65,
+      "wins": 27,
+      "losses": 38,
+      "win_rate": 41.54,
+      "max_drawdown": 375.0,
+      "profit_factor": 1.71,
+      "blocked_cooldown": 34,
+      "blocked_chop": 23,
+      "params": {
+        "confirm": 50,
+        "sl": 250,
+        "tp": 600,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    },
+    {
+      "net_pnl": 2002.5,
+      "final_capital": 3639.15,
+      "total_trades": 52,
+      "wins": 15,
+      "losses": 37,
+      "win_rate": 28.85,
+      "max_drawdown": 472.5,
+      "profit_factor": 1.8,
+      "blocked_cooldown": 17,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 75,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 0,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 1998.51,
+      "final_capital": 3635.16,
+      "total_trades": 134,
+      "wins": 41,
+      "losses": 93,
+      "win_rate": 30.6,
+      "max_drawdown": 392.19,
+      "profit_factor": 1.74,
+      "blocked_cooldown": 60,
+      "blocked_chop": 4,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 900,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": true,
+        "chop_bars": 30,
+        "chop_max": 140
+      }
+    },
+    {
+      "net_pnl": 1980.0,
+      "final_capital": 3616.65,
+      "total_trades": 57,
+      "wins": 18,
+      "losses": 39,
+      "win_rate": 31.58,
+      "max_drawdown": 300.0,
+      "profit_factor": 1.85,
+      "blocked_cooldown": 28,
+      "blocked_chop": 25,
+      "params": {
+        "confirm": 100,
+        "sl": 200,
+        "tp": 800,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 1972.56,
+      "final_capital": 3609.21,
+      "total_trades": 133,
+      "wins": 40,
+      "losses": 93,
+      "win_rate": 30.08,
+      "max_drawdown": 323.65,
+      "profit_factor": 1.73,
+      "blocked_cooldown": 60,
+      "blocked_chop": 4,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 1000,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 1935.0,
+      "final_capital": 3571.65,
+      "total_trades": 53,
+      "wins": 15,
+      "losses": 38,
+      "win_rate": 28.3,
+      "max_drawdown": 607.5,
+      "profit_factor": 1.75,
+      "blocked_cooldown": 4,
+      "blocked_chop": 55,
+      "params": {
+        "confirm": 50,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 30,
+        "breakout": 50,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 1935.0,
+      "final_capital": 3571.65,
+      "total_trades": 53,
+      "wins": 15,
+      "losses": 38,
+      "win_rate": 28.3,
+      "max_drawdown": 607.5,
+      "profit_factor": 1.75,
+      "blocked_cooldown": 4,
+      "blocked_chop": 55,
+      "params": {
+        "confirm": 50,
+        "sl": 225,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 50,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 260
+      }
+    },
+    {
+      "net_pnl": 1933.5,
+      "final_capital": 3570.15,
+      "total_trades": 135,
+      "wins": 42,
+      "losses": 93,
+      "win_rate": 31.11,
+      "max_drawdown": 324.7,
+      "profit_factor": 1.72,
+      "blocked_cooldown": 61,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 800,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 1933.5,
+      "final_capital": 3570.15,
+      "total_trades": 135,
+      "wins": 42,
+      "losses": 93,
+      "win_rate": 31.11,
+      "max_drawdown": 324.7,
+      "profit_factor": 1.72,
+      "blocked_cooldown": 61,
+      "blocked_chop": 0,
+      "params": {
+        "confirm": 100,
+        "sl": 100,
+        "tp": 800,
+        "trail": 300,
+        "cooldown": 45,
+        "breakout": 150,
+        "chop_enabled": false,
+        "chop_bars": 45,
+        "chop_max": 180
+      }
+    },
+    {
+      "net_pnl": 1920.0,
+      "final_capital": 3556.65,
+      "total_trades": 57,
+      "wins": 13,
+      "losses": 44,
+      "win_rate": 22.81,
+      "max_drawdown": 630.0,
+      "profit_factor": 1.97,
+      "blocked_cooldown": 51,
+      "blocked_chop": 17,
+      "params": {
+        "confirm": 75,
+        "sl": 150,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    },
+    {
+      "net_pnl": 1920.0,
+      "final_capital": 3556.65,
+      "total_trades": 57,
+      "wins": 13,
+      "losses": 44,
+      "win_rate": 22.81,
+      "max_drawdown": 675.0,
+      "profit_factor": 1.97,
+      "blocked_cooldown": 53,
+      "blocked_chop": 2,
+      "params": {
+        "confirm": 75,
+        "sl": 150,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 1912.5,
+      "final_capital": 3549.15,
+      "total_trades": 66,
+      "wins": 13,
+      "losses": 53,
+      "win_rate": 19.7,
+      "max_drawdown": 412.5,
+      "profit_factor": 1.96,
+      "blocked_cooldown": 85,
+      "blocked_chop": 10,
+      "params": {
+        "confirm": 50,
+        "sl": 125,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 0,
+        "chop_enabled": true,
+        "chop_bars": 45,
+        "chop_max": 160
+      }
+    },
+    {
+      "net_pnl": 1912.5,
+      "final_capital": 3549.15,
+      "total_trades": 66,
+      "wins": 13,
+      "losses": 53,
+      "win_rate": 19.7,
+      "max_drawdown": 525.0,
+      "profit_factor": 1.96,
+      "blocked_cooldown": 51,
+      "blocked_chop": 4,
+      "params": {
+        "confirm": 100,
+        "sl": 125,
+        "tp": 1000,
+        "trail": 0,
+        "cooldown": 45,
+        "breakout": 250,
+        "chop_enabled": true,
+        "chop_bars": 60,
+        "chop_max": 220
+      }
+    }
+  ],
+  "best_trades": [
+    {
+      "entry_time": "2026-06-30 21:23:00",
+      "exit_time": "2026-06-30 08:27:00",
+      "type": "LONG",
+      "entry": 62856.33,
+      "exit": 63656.33,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 09:37:00",
+      "exit_time": "2026-06-30 13:40:00",
+      "type": "SHORT",
+      "entry": 63475.07,
+      "exit": 63725.07,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 15:50:00",
+      "exit_time": "2026-06-30 16:53:00",
+      "type": "LONG",
+      "entry": 63740.26,
+      "exit": 63490.26,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 17:52:00",
+      "exit_time": "2026-06-30 21:55:00",
+      "type": "LONG",
+      "entry": 63539.37,
+      "exit": 63289.37,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 23:04:00",
+      "exit_time": "2026-06-30 23:48:00",
+      "type": "LONG",
+      "entry": 63421.41,
+      "exit": 64221.41,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 00:37:00",
+      "exit_time": "2026-06-30 06:57:00",
+      "type": "SHORT",
+      "entry": 64007.38,
+      "exit": 64257.38,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 13:22:00",
+      "exit_time": "2026-06-30 05:39:00",
+      "type": "SHORT",
+      "entry": 64361.38,
+      "exit": 63561.38,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 06:12:00",
+      "exit_time": "2026-06-30 06:30:00",
+      "type": "LONG",
+      "entry": 63937.06,
+      "exit": 63687.06,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 07:24:00",
+      "exit_time": "2026-06-30 08:01:00",
+      "type": "LONG",
+      "entry": 63784.46,
+      "exit": 63534.46,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 08:48:00",
+      "exit_time": "2026-06-30 09:53:00",
+      "type": "LONG",
+      "entry": 63580.53,
+      "exit": 64380.53,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 11:06:00",
+      "exit_time": "2026-06-30 20:07:00",
+      "type": "SHORT",
+      "entry": 64464.82,
+      "exit": 64714.82,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 22:06:00",
+      "exit_time": "2026-06-30 22:59:00",
+      "type": "LONG",
+      "entry": 65230.91,
+      "exit": 64980.91,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 23:47:00",
+      "exit_time": "2026-06-30 06:09:00",
+      "type": "SHORT",
+      "entry": 65001.48,
+      "exit": 64201.48,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 06:33:00",
+      "exit_time": "2026-06-30 06:57:00",
+      "type": "LONG",
+      "entry": 64387.88,
+      "exit": 64137.88,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 08:49:00",
+      "exit_time": "2026-06-30 09:30:00",
+      "type": "SHORT",
+      "entry": 63920.75,
+      "exit": 64170.75,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 10:40:00",
+      "exit_time": "2026-06-30 14:36:00",
+      "type": "SHORT",
+      "entry": 64077.16,
+      "exit": 63277.16,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 15:44:00",
+      "exit_time": "2026-06-30 16:42:00",
+      "type": "LONG",
+      "entry": 63033.36,
+      "exit": 62783.36,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 17:51:00",
+      "exit_time": "2026-06-30 21:20:00",
+      "type": "LONG",
+      "entry": 62475.81,
+      "exit": 62225.81,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 22:06:00",
+      "exit_time": "2026-06-30 03:17:00",
+      "type": "LONG",
+      "entry": 62350.89,
+      "exit": 62100.89,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 04:25:00",
+      "exit_time": "2026-06-30 20:19:00",
+      "type": "LONG",
+      "entry": 62397.43,
+      "exit": 63197.43,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 21:20:00",
+      "exit_time": "2026-06-30 21:52:00",
+      "type": "SHORT",
+      "entry": 62758.12,
+      "exit": 61958.12,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 00:56:00",
+      "exit_time": "2026-06-30 01:21:00",
+      "type": "SHORT",
+      "entry": 60542.63,
+      "exit": 59742.63,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 02:47:00",
+      "exit_time": "2026-06-30 04:36:00",
+      "type": "LONG",
+      "entry": 59638.17,
+      "exit": 60438.17,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 05:46:00",
+      "exit_time": "2026-06-30 06:07:00",
+      "type": "SHORT",
+      "entry": 60702.08,
+      "exit": 60952.08,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 06:55:00",
+      "exit_time": "2026-06-30 08:36:00",
+      "type": "SHORT",
+      "entry": 60900.22,
+      "exit": 61150.22,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 09:56:00",
+      "exit_time": "2026-06-30 13:19:00",
+      "type": "SHORT",
+      "entry": 60813.89,
+      "exit": 61063.89,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 15:44:00",
+      "exit_time": "2026-06-30 19:07:00",
+      "type": "LONG",
+      "entry": 61778.53,
+      "exit": 61528.53,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 20:18:00",
+      "exit_time": "2026-06-30 21:00:00",
+      "type": "SHORT",
+      "entry": 61253.54,
+      "exit": 61503.54,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 21:57:00",
+      "exit_time": "2026-06-30 22:11:00",
+      "type": "SHORT",
+      "entry": 61220.56,
+      "exit": 60420.56,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 23:08:00",
+      "exit_time": "2026-06-30 23:45:00",
+      "type": "SHORT",
+      "entry": 59678.44,
+      "exit": 58878.44,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 00:25:00",
+      "exit_time": "2026-06-30 01:36:00",
+      "type": "LONG",
+      "entry": 59393.98,
+      "exit": 59143.98,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 02:44:00",
+      "exit_time": "2026-06-30 02:49:00",
+      "type": "SHORT",
+      "entry": 59440.31,
+      "exit": 59690.31,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 04:32:00",
+      "exit_time": "2026-06-30 05:20:00",
+      "type": "LONG",
+      "entry": 59641.53,
+      "exit": 59391.53,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 06:58:00",
+      "exit_time": "2026-06-30 07:48:00",
+      "type": "SHORT",
+      "entry": 59806.79,
+      "exit": 60056.79,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 11:42:00",
+      "exit_time": "2026-06-30 12:17:00",
+      "type": "LONG",
+      "entry": 58948.82,
+      "exit": 59748.82,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 13:34:00",
+      "exit_time": "2026-06-30 15:07:00",
+      "type": "SHORT",
+      "entry": 59841.27,
+      "exit": 60091.27,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 16:33:00",
+      "exit_time": "2026-06-30 18:22:00",
+      "type": "SHORT",
+      "entry": 60390.73,
+      "exit": 59590.73,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 20:16:00",
+      "exit_time": "2026-06-30 20:55:00",
+      "type": "SHORT",
+      "entry": 59403.23,
+      "exit": 59653.23,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 22:13:00",
+      "exit_time": "2026-06-30 22:28:00",
+      "type": "LONG",
+      "entry": 59376.43,
+      "exit": 60176.43,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 23:11:00",
+      "exit_time": "2026-06-30 23:18:00",
+      "type": "SHORT",
+      "entry": 59581.97,
+      "exit": 59831.97,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 00:50:00",
+      "exit_time": "2026-06-30 01:05:00",
+      "type": "SHORT",
+      "entry": 60068.3,
+      "exit": 60318.3,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 01:58:00",
+      "exit_time": "2026-06-30 02:07:00",
+      "type": "LONG",
+      "entry": 60224.68,
+      "exit": 59974.68,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 03:42:00",
+      "exit_time": "2026-06-30 04:29:00",
+      "type": "LONG",
+      "entry": 60000.22,
+      "exit": 59750.22,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 05:34:00",
+      "exit_time": "2026-06-30 06:10:00",
+      "type": "SHORT",
+      "entry": 59673.42,
+      "exit": 59923.42,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 08:13:00",
+      "exit_time": "2026-06-30 23:41:00",
+      "type": "LONG",
+      "entry": 60048.25,
+      "exit": 60848.25,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 01:22:00",
+      "exit_time": "2026-06-30 01:33:00",
+      "type": "LONG",
+      "entry": 60813.94,
+      "exit": 60563.94,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 02:50:00",
+      "exit_time": "2026-06-30 00:55:00",
+      "type": "SHORT",
+      "entry": 60495.07,
+      "exit": 59695.07,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 01:41:00",
+      "exit_time": "2026-06-30 07:23:00",
+      "type": "SHORT",
+      "entry": 59692.64,
+      "exit": 58892.64,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 07:53:00",
+      "exit_time": "2026-06-30 09:01:00",
+      "type": "LONG",
+      "entry": 59362.37,
+      "exit": 59112.37,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 09:49:00",
+      "exit_time": "2026-06-30 10:10:00",
+      "type": "SHORT",
+      "entry": 59267.74,
+      "exit": 59517.74,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 10:58:00",
+      "exit_time": "2026-06-30 14:47:00",
+      "type": "LONG",
+      "entry": 59495.76,
+      "exit": 60295.76,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 15:23:00",
+      "exit_time": "2026-06-30 16:37:00",
+      "type": "LONG",
+      "entry": 60149.68,
+      "exit": 59899.68,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 17:46:00",
+      "exit_time": "2026-06-30 20:31:00",
+      "type": "LONG",
+      "entry": 59998.54,
+      "exit": 59748.54,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 21:39:00",
+      "exit_time": "2026-06-30 22:35:00",
+      "type": "SHORT",
+      "entry": 60106.23,
+      "exit": 59306.23,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    },
+    {
+      "entry_time": "2026-06-30 23:06:00",
+      "exit_time": "2026-06-30 23:13:00",
+      "type": "LONG",
+      "entry": 59588.54,
+      "exit": 59338.54,
+      "pnl": -75.0,
+      "exit_reason": "sl"
+    },
+    {
+      "entry_time": "2026-06-30 00:00:00",
+      "exit_time": "2026-06-30 01:41:00",
+      "type": "LONG",
+      "entry": 59485.47,
+      "exit": 60285.47,
+      "pnl": 240.0,
+      "exit_reason": "tp"
+    }
+  ]
+}

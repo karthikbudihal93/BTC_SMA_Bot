@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+chrome-tv-profile/
+data/*.csv
+data/candles/
+data/*.bak
+logs/*.log
+logs/*.pid
+logs/*.csv
+server.err.log
+server.out.log
+data/config.local.json
