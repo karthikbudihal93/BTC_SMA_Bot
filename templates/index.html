@@ -1291,21 +1291,23 @@ function render(data) {
     : acct.profit;
   setText('profit', money(openPnlValue, currency));
   setText('profitSub', cfg.mode === 'paper' ? 'Paper open profit' : 'MT5 account profit');
-  const timingBlocked = strategyMode === 'sma50' && sig.session_gate === 'blocked';
+  const currentTimeBlocked = strategyMode === 'sma50' && sig.current_session_gate === 'blocked';
+  const timingBlocked = strategyMode === 'sma50' && (sig.session_gate === 'blocked' || currentTimeBlocked);
   const timingBlockedMessage = sig.timing_blocked_message || (timingBlocked ? `SMA50 trade time blocked: ${sig.session_reason || 'inside no-trade zone'}` : '');
+  const currentTimingBlockedMessage = sig.current_timing_blocked_message || (currentTimeBlocked ? `SMA50 blocked time active: ${sig.current_session_reason || 'inside blocked hour'}` : '');
   const cooldown = sig.sma_cooldown || {};
   const cooldownActive = strategyMode === 'sma50' && (Boolean(cooldown.active) || sig.cooldown_gate === 'blocked');
   const cooldownSeconds = cooldown.remaining_seconds ?? sig.cooldown_remaining_seconds ?? 0;
   const cooldownMessage = cooldownActive ? `SMA50 cooldown ${durationText(cooldownSeconds)} remaining` : '';
   const signalLabel = cooldownActive ? 'BLOCKED' : (timingBlocked ? 'TIME BLOCKED' : (sig.combined || 'neutral').toUpperCase());
-  const signalMessage = cooldownMessage || timingBlockedMessage || sig.reason || 'waiting';
+  const signalMessage = cooldownMessage || currentTimingBlockedMessage || timingBlockedMessage || sig.reason || 'waiting';
   setText('signal', signalLabel);
   setText('signalBig', signalLabel);
   setText('reason', signalMessage);
   setText('signalDetails', `${signalMessage || (strategyMode === 'sma50' ? (sig.sma_step_status || sig.reason || 'waiting') : (sig.reason || 'waiting'))} | ${strategyLabel}`);
   if (strategyMode === 'sma50') {
-    setText('signalBig', cooldownActive ? 'BLOCKED' : 'SMA50 SIGNALS');
-    setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : 'BTCUSD monitored | SMA50');
+    setText('signalBig', cooldownActive ? 'BLOCKED' : (currentTimeBlocked ? 'TIME BLOCKED' : 'SMA50 SIGNALS'));
+    setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : (currentTimeBlocked ? `${currentTimingBlockedMessage} | SMA50` : 'BTCUSD monitored | SMA50'));
   }
   setText('strategySig', strategyLabel);
   if (strategyMode === 'kattyy') {

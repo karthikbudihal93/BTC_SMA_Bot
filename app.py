@@ -2494,6 +2494,46 @@ def sma_session_allows(signal: dict[str, Any]) -> tuple[bool, str | None, str]:
     return True, current_label, f"{zone_label} {current_label}, no SMA50 no-trade zones"
 
 
+def sma_current_session_status() -> dict[str, Any]:
+    if not bool(config.get("sma_session_filter_enabled", True)):
+        return {
+            "current_session_gate": "open",
+            "current_session_time": None,
+            "current_session_reason": "disabled",
+        }
+    session_tz = sma_session_timezone()
+    local_time = dt.datetime.now(dt.timezone.utc).astimezone(session_tz)
+    current_minutes = int(local_time.hour) * 60 + int(local_time.minute)
+    current_label = format_session_minutes(current_minutes)
+    zone_label = str(config.get("sma_session_timezone", "UTC") or "UTC")
+    blocked_hour_rows = sanitize_sma_blocked_entry_hours(config.get("sma_blocked_entry_hours_ist"))
+    config["sma_blocked_entry_hours_ist"] = blocked_hour_rows
+    blocked_hour_labels: list[str] = []
+    for row in blocked_hour_rows:
+        if not bool(row.get("enabled", False)):
+            continue
+        start = parse_session_minutes(row.get("start"), "00:00")
+        end = parse_session_minutes(row.get("end"), "00:00")
+        if start == end:
+            continue
+        blocked_label = f"{row.get('label') or 'Block'} {format_session_minutes(start)}-{format_session_minutes(end)}"
+        blocked_hour_labels.append(blocked_label)
+        if session_minutes_allows(current_minutes, start, end):
+            reason = f"{zone_label} {current_label}, inside blocked hour {blocked_label}"
+            return {
+                "current_session_gate": "blocked",
+                "current_session_time": current_label,
+                "current_session_reason": reason,
+                "current_timing_blocked_message": f"SMA50 blocked time active: {reason}",
+            }
+    reason = f"{zone_label} {current_label}, outside blocked hours: {', '.join(blocked_hour_labels)}" if blocked_hour_labels else f"{zone_label} {current_label}, no SMA50 blocked hours"
+    return {
+        "current_session_gate": "open",
+        "current_session_time": current_label,
+        "current_session_reason": reason,
+    }
+
+
 def matching_entry_for_exit(exit_trade: dict[str, Any]) -> dict[str, Any] | None:
     pos_key = trade_position_key(exit_trade)
     if not pos_key:
@@ -2712,6 +2752,7 @@ def calculate_signal(df: pd.DataFrame, symbol: str | None = None) -> dict[str, A
         signal = codex_strategy.calculate_signal(df, config)
     elif strategy_mode == "sma50":
         signal = calculate_sma_signal(df, config)
+        signal.update(sma_current_session_status())
         session_ok, session_time, session_reason = sma_session_allows(signal)
         signal["session_gate"] = "open" if session_ok else "blocked"
         signal["signal_session_time"] = session_time
