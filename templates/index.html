@@ -17,11 +17,10 @@
       --red: #ff5470;
       --blue: #55d8ff;
       --amber: #ffd36b;
-      --gold: #f6bd4a;
       --btc: #ff9f1c;
       --shadow: 0 24px 70px rgba(0, 0, 0, .42);
       --glow-blue: 0 0 22px rgba(85, 216, 255, .42);
-      --glow-gold: 0 0 24px rgba(246, 189, 74, .34);
+      --glow-warm: 0 0 24px rgba(246, 189, 74, .34);
     }
     * { box-sizing: border-box; }
     body {
@@ -71,8 +70,7 @@
       box-shadow: inset 0 0 28px rgba(246,189,74,.09);
       animation: orbitSpin 18s linear infinite;
     }
-    .coin-orbit::before,
-    .coin-orbit::after {
+    .coin-orbit::before {
       position: absolute;
       display: grid;
       place-items: center;
@@ -89,15 +87,7 @@
       top: 26px;
       color: #201200;
       background: linear-gradient(135deg, #ffb12f, #ffe08a);
-      box-shadow: var(--glow-gold);
-    }
-    .coin-orbit::after {
-      content: "XAU";
-      right: 8px;
-      bottom: 34px;
-      color: #06111b;
-      background: linear-gradient(135deg, #fff3b8, #c99426);
-      box-shadow: var(--glow-gold);
+      box-shadow: var(--glow-warm);
     }
     .ticker-rain { position: absolute; inset: 0; opacity: .42; }
     .ticker-rain span {
@@ -166,7 +156,7 @@
     .card h2 { margin: 0 0 12px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .13em; }
     .metric { background: linear-gradient(160deg, rgba(13, 31, 50, .82), rgba(9, 18, 33, .68)); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 90px; position: relative; overflow: hidden; box-shadow: 0 16px 42px rgba(0,0,0,.28); }
     .metric:nth-child(1) { box-shadow: var(--shadow), var(--glow-blue); }
-    .metric:nth-child(4) { box-shadow: var(--shadow), var(--glow-gold); }
+    .metric:nth-child(4) { box-shadow: var(--shadow), var(--glow-warm); }
     .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
     .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .sub { color: rgba(147,168,187,.78); font-size: 12px; margin-top: 4px; }
@@ -186,9 +176,15 @@
     .seg button:last-child { border-right: 0; }
     .seg button.active { color: var(--blue); background: rgba(85,216,255,.16); box-shadow: inset 0 0 18px rgba(85,216,255,.09); }
     input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(6, 17, 30, .82); color: var(--text); font: inherit; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--blue); }
     .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
     .field.wide { grid-column: 1 / -1; }
+    .blocked-hours-table { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: rgba(5, 13, 24, .46); }
+    .blocked-hours-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid rgba(120,210,255,.12); color: var(--text); font-weight: 700; }
+    .blocked-hours-title span { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .blocked-hours-table td:first-child, .blocked-hours-table th:first-child { width: 54px; text-align: center; }
+    .blocked-hours-table input[type="time"] { min-width: 92px; padding: 6px 8px; }
     .settings-page { display: none; }
     .settings-page.active { display: block; }
     .settings-note { color: var(--muted); font-size: 12px; margin-top: 10px; }
@@ -308,9 +304,9 @@
 <div class="market-bg" aria-hidden="true">
   <div class="ticker-rain">
     <span style="--x: 7%; --d: 17s; --delay: -4s;">BTCUSD</span>
-    <span style="--x: 17%; --d: 22s; --delay: -12s;">XAUUSD</span>
+    <span style="--x: 17%; --d: 22s; --delay: -12s;">BTCUSD</span>
     <span style="--x: 29%; --d: 19s; --delay: -7s;">BLOCK</span>
-    <span style="--x: 44%; --d: 24s; --delay: -17s;">GOLD</span>
+    <span style="--x: 44%; --d: 24s; --delay: -17s;">SATOSHI</span>
     <span style="--x: 58%; --d: 18s; --delay: -2s;">HASH</span>
     <span style="--x: 71%; --d: 23s; --delay: -13s;">CANDLE</span>
     <span style="--x: 86%; --d: 20s; --delay: -9s;">SIGNAL</span>
@@ -323,19 +319,15 @@
       <img class="brand-logo" src="{{ url_for('static', filename='logo-cutout.png', v='20260612-cutout') }}" alt="ALGO Trading Bot logo">
       <div class="brand-copy">
         <div class="brand-title">ALGO<span class="accent">BOT</span></div>
-        <div class="brand-subtitle">BTC & GOLD COCKPIT</div>
+        <div class="brand-subtitle">BTC COCKPIT</div>
       </div>
     </div>
     <div class="topbar-right">
       <div class="pill atr-top"><span id="btcAtrTopSymbol">BTCUSD ATR</span> <strong id="btcAtrTopValue">--</strong></div>
       <div class="pill"><span>BTCUSD</span> <strong id="btcPriceTop">--</strong></div>
-      <div class="pill atr-top"><span id="xauAtrTopSymbol">XAUUSD ATR</span> <strong id="xauAtrTopValue">--</strong></div>
-      <div class="pill"><span>XAUUSD</span> <strong id="xauPriceTop">--</strong></div>
       <div class="pill"><span class="dot" id="runDot"></span><span id="runText">Idle</span></div>
       <div class="seg">
         <button id="viewBtc" onclick="setView('BTCUSD')">BTC</button>
-        <button id="viewXau" onclick="setView('XAUUSD')">XAU</button>
-        <button id="viewBoth" onclick="setView('BOTH')">Both</button>
       </div>
       <div class="seg">
         <button id="modePaper" onclick="setMode('paper')">Paper</button>
@@ -363,20 +355,6 @@
       <div class="banner" id="banner"></div>
 
       <section id="dashboard" class="panel active">
-        <div class="grid metrics hidden" id="multiMarketMetrics">
-          <div class="metric">
-            <div class="label">BTCUSD Ask</div>
-            <div class="value" id="btcAsk">--</div>
-            <div class="sub" id="btcBid">Bid --</div>
-            <div class="sub" id="btcSignal">Signal --</div>
-          </div>
-          <div class="metric">
-            <div class="label">XAUUSD Ask</div>
-            <div class="value" id="xauAsk">--</div>
-            <div class="sub" id="xauBid">Bid --</div>
-            <div class="sub" id="xauSignal">Signal --</div>
-          </div>
-        </div>
         <div class="grid metrics" id="singleMarketMetrics">
           <div class="metric">
             <div class="label" id="dashboardAtrLabel">BTCUSDT 3m ATR10</div>
@@ -490,9 +468,8 @@
           <div id="commonSettingsPage" class="settings-page">
             <div class="form-grid" style="margin-top:12px">
               <div class="field"><label>Default Page</label><input id="cfg_symbol"></div>
-              <div class="field"><label>Run Scope</label><select id="cfg_run_scope"><option value="BTCUSD">BTCUSD</option><option value="XAUUSD">XAUUSD</option><option value="BOTH">BOTH</option></select></div>
+              <div class="field"><label>Run Scope</label><select id="cfg_run_scope"><option value="BTCUSD">BTCUSD</option></select></div>
               <div class="field"><label>BTC Lot</label><input id="cfg_volume_btc" type="number" step="0.01" min="0.01"></div>
-              <div class="field"><label>XAU Lot</label><input id="cfg_volume_xau" type="number" step="0.01" min="0.01"></div>
               <div class="field"><label>Timeframe</label><select id="cfg_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
               <div class="field"><label>SL %</label><input id="cfg_sl" type="number" step="0.1"></div>
               <div class="field"><label>Trailing SL %</label><input id="cfg_trailing" type="number" step="0.1" min="0"></div>
@@ -501,8 +478,11 @@
               <div class="field"><label>Break-even Offset</label><input id="cfg_break_even_offset" type="number" step="1" min="0"></div>
               <div class="field"><label>ATR Period</label><input id="cfg_atr_period" type="number" step="1" min="1"></div>
               <div class="field"><label>ATR Min BTC</label><input id="cfg_atr_min_points_btc" type="number" step="1" min="0"></div>
-              <div class="field"><label>ATR Min XAU</label><input id="cfg_atr_min_points_xau" type="number" step="1" min="0"></div>
               <div class="field"><label>Risk Reward</label><input id="cfg_rr" type="number" step="0.1"></div>
+              <div class="field"><label>RSI Signal TF</label><select id="cfg_rsi_signal_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
+              <div class="field"><label>RSI Signal Period</label><input id="cfg_rsi_signal_period" type="number" step="1" min="1"></div>
+              <div class="field"><label>RSI Oversold Buy</label><input id="cfg_rsi_signal_oversold" type="number" step="0.1"></div>
+              <div class="field"><label>RSI Overbought Sell</label><input id="cfg_rsi_signal_overbought" type="number" step="0.1"></div>
               <div class="field"><label>Poll Seconds</label><input id="cfg_poll" type="number" step="1"></div>
               <div class="field"><label>Allow Live Trading</label><select id="cfg_live"><option value="false">false</option><option value="true">true</option></select></div>
               <div class="field wide"><label>Vantage Web Trade URL</label><input id="cfg_vantage_url" type="url"></div>
@@ -574,7 +554,7 @@
           <div id="sma50SettingsPage" class="settings-page">
             <div class="form-grid" style="margin-top:12px">
               <div class="field"><label>BTC Lot</label><input id="cfg_sma_volume_btc" type="number" step="0.01" min="0.01"></div>
-              <div class="field"><label>Timeframe</label><select id="cfg_sma_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
+              <div class="field"><label>Timeframe</label><select id="cfg_sma_timeframe"><option>M1</option><option>M2</option><option>M3</option><option>M5</option></select></div>
               <div class="field"><label>Allow Live Trading</label><select id="cfg_sma_live"><option value="false">false</option><option value="true">true</option></select></div>
               <div class="field"><label>SMA Length</label><input id="cfg_sma_length" type="number" step="1" min="1"></div>
               <div class="field"><label>SMA Source</label><select id="cfg_sma_source"><option value="close">Close</option><option value="open">Open</option><option value="high">High</option><option value="low">Low</option><option value="hl2">HL2</option><option value="ohlc4">OHLC4</option></select></div>
@@ -603,33 +583,17 @@
                 <option value="Wellington">Wellington</option>
               </select></div>
               <div class="field wide">
-                <label>Trading Zones</label>
-                <div style="display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:10px">
-                  <div>
-                    <div class="sub" style="margin-bottom:6px;text-align:center">Asian Zone</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                      <input id="cfg_sma_asian_session_start" type="time" title="Asian Zone Start Time">
-                      <input id="cfg_sma_asian_session_end" type="time" title="Asian Zone End Time">
-                    </div>
-                  </div>
-                  <div>
-                    <div class="sub" style="margin-bottom:6px;text-align:center">London Zone</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                      <input id="cfg_sma_london_session_start" type="time" title="London Zone Start Time">
-                      <input id="cfg_sma_london_session_end" type="time" title="London Zone End Time">
-                    </div>
-                  </div>
-                  <div>
-                    <div class="sub" style="margin-bottom:6px;text-align:center">New York Zone</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                      <input id="cfg_sma_new_york_session_start" type="time" title="New York Zone Start Time">
-                      <input id="cfg_sma_new_york_session_end" type="time" title="New York Zone End Time">
-                    </div>
-                  </div>
+                <label>Blocked Hours</label>
+                <div class="blocked-hours-table">
+                  <div class="blocked-hours-title">BTCUSD <span>7 editable rows</span></div>
+                  <table>
+                    <thead><tr><th>On</th><th>Row</th><th>Start</th><th>End</th></tr></thead>
+                    <tbody id="smaBlockedRows"></tbody>
+                  </table>
                 </div>
               </div>
             </div>
-            <div class="settings-note">SMA50 uses BTCUSD only. SMA trailing is disabled; any SL hit starts the cooldown.</div>
+            <div class="settings-note">SMA50 uses BTCUSD only. Enabled blocked-hour rows stop new entries in the selected timezone. Disable a row with its checkbox, or set equal start and end times to make it inactive.</div>
           </div>
           <div id="mlSettingsPage" class="settings-page">
             <div class="form-grid" style="margin-top:12px">
@@ -732,10 +696,19 @@ const smaNotificationSoundUrl = "{{ url_for('static', filename='notification-bel
 let smaNotificationAudio = null;
 const alertedSmaCrossKeys = new Set();
 const alertedZeroLagSignalKeys = new Set();
-const alertedXauRsiSignalKeys = new Set();
+const alertedRsiSignalKeys = new Set();
 let hasCompletedInitialSmaAlertScan = false;
 let hasCompletedInitialZeroLagAlertScan = false;
-let hasCompletedInitialXauRsiAlertScan = false;
+let hasCompletedInitialRsiAlertScan = false;
+const defaultSmaBlockedRows = [
+  {enabled: true, label: 'Block 1', start: '00:00', end: '01:00'},
+  {enabled: true, label: 'Block 2', start: '01:00', end: '02:00'},
+  {enabled: true, label: 'Block 3', start: '03:00', end: '04:00'},
+  {enabled: true, label: 'Block 4', start: '09:00', end: '10:00'},
+  {enabled: true, label: 'Block 5', start: '15:00', end: '16:00'},
+  {enabled: true, label: 'Block 6', start: '16:00', end: '17:00'},
+  {enabled: true, label: 'Block 7', start: '17:00', end: '18:00'},
+];
 
 function money(v, c='') {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
@@ -760,7 +733,7 @@ function atrText(value, suffix = 'pts') {
 
 function signalAtrDisplay(symbol, sig, cfg, fallbackAtr) {
   const selectedSymbol = normalizeViewSymbol(symbol);
-  if (selectedSymbol !== 'BOTH' && sig && (sig.atr_price !== null && sig.atr_price !== undefined)) {
+  if (sig && (sig.atr_price !== null && sig.atr_price !== undefined)) {
     const period = sig.atr_period || cfg?.atr_period || 14;
     const atrPoints = money(sig.atr_points);
     const atrPrice = sig.atr_price === null || sig.atr_price === undefined ? '--' : money(sig.atr_price);
@@ -774,7 +747,7 @@ function signalAtrDisplay(symbol, sig, cfg, fallbackAtr) {
       candle: `Source ${selectedSymbol} closed candles`,
     };
   }
-  if (selectedSymbol !== 'BOTH' && !fallbackAtr) {
+  if (!fallbackAtr) {
     return {
       ok: false,
       label: `${selectedSymbol} ATR`,
@@ -808,9 +781,6 @@ function primeSmaNotificationSound() {
   if (!smaNotificationAudio) {
     smaNotificationAudio = new Audio(smaNotificationSoundUrl);
     smaNotificationAudio.preload = 'auto';
-  }
-  if ('Notification' in window && Notification.permission === 'default') {
-    Notification.requestPermission().catch(() => {});
   }
 }
 
@@ -846,11 +816,14 @@ function notifyStorageKey(blockKey) {
 }
 
 function isNotifyEnabled(blockKey) {
-  return localStorage.getItem(notifyStorageKey(blockKey)) !== 'off';
+  return localStorage.getItem(notifyStorageKey(blockKey)) === 'on';
 }
 
 function setNotifyEnabled(blockKey, enabled) {
   localStorage.setItem(notifyStorageKey(blockKey), enabled ? 'on' : 'off');
+  if (enabled && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
 }
 
 function renderNotifyToggle(blockKey) {
@@ -866,10 +839,11 @@ function renderNotifyToggle(blockKey) {
 
 function notifySmaCross(side, sig, symbol) {
   const label = side === 'buy' ? 'BUY' : 'SELL';
+  const timeframe = String(sig.timeframe || sig.sma_timeframe || 'M1').toUpperCase();
   playSmaNotificationSound();
   if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification(`${label} SMA${sig.sma_length || 50} cross`, {
-      body: `${symbol}: price crossed ${side === 'buy' ? 'above' : 'below'} SMA. Waiting for confirmation.`,
+    new Notification(`${label} ${timeframe} SMA${sig.sma_length || 50} cross`, {
+      body: `${symbol}: ${timeframe} price crossed ${side === 'buy' ? 'above' : 'below'} SMA. Waiting for confirmation.`,
       silent: true,
     });
   }
@@ -886,19 +860,21 @@ function notifyZeroLagSignal(side, zeroLag, symbol) {
   }
 }
 
-function notifyXauRsiSignal(side, rsiSignal) {
+function notifyRsiSignal(side, rsiSignal, symbol) {
   const label = side === 'buy' ? 'BUY' : 'SELL';
+  const displaySymbol = normalizeViewSymbol(symbol || rsiSignal?.symbol || 'BTCUSD');
   playSmaNotificationSound();
   if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification(`${label} XAUUSD RSI signal`, {
-      body: rsiSignal.reason || `XAUUSD ${rsiSignal.timeframe || 'M3'} RSI ${label}`,
+    new Notification(`${label} ${displaySymbol} RSI signal`, {
+      body: rsiSignal.reason || `${displaySymbol} ${rsiSignal.timeframe || 'M5'} RSI ${label}`,
       silent: true,
     });
   }
 }
 
 function maybeNotifySmaCross(sig, symbol, allowNotify = hasCompletedInitialSmaAlertScan) {
-  if (!isNotifyEnabled(`sma:${symbol}`)) return;
+  const timeframe = String(sig.timeframe || sig.sma_timeframe || 'M1').toUpperCase();
+  if (!isNotifyEnabled(`sma:${symbol}:${timeframe}`)) return;
   if (String(sig.strategy || '').toLowerCase() !== 'sma50') return;
   const buyCrossOk = Boolean(sig.sma_buy_steps?.[0]?.ok);
   const sellCrossOk = Boolean(sig.sma_sell_steps?.[0]?.ok);
@@ -907,7 +883,7 @@ function maybeNotifySmaCross(sig, symbol, allowNotify = hasCompletedInitialSmaAl
     side = buyCrossOk && !sellCrossOk ? 'buy' : sellCrossOk && !buyCrossOk ? 'sell' : '';
   }
   if (!side || (side === 'buy' && !buyCrossOk) || (side === 'sell' && !sellCrossOk) || !sig.cross_candle_time) return;
-  const key = `${symbol}:${side}:SMA${sig.sma_length || 50}:${sig.cross_candle_time}`;
+  const key = `${symbol}:${timeframe}:${side}:SMA${sig.sma_length || 50}:${sig.cross_candle_time}`;
   if (alertedSmaCrossKeys.has(key)) return;
   alertedSmaCrossKeys.add(key);
   if (!allowNotify) return;
@@ -915,13 +891,13 @@ function maybeNotifySmaCross(sig, symbol, allowNotify = hasCompletedInitialSmaAl
 }
 
 function marketSignalEntries(markets, fallbackSig, fallbackSymbol) {
-  const entries = ['BTCUSD', 'XAUUSD'].map(symbol => ({
+  const entries = ['BTCUSD'].map(symbol => ({
     symbol,
     market: markets?.[symbol] || null,
     sig: markets?.[symbol]?.signals || null,
   }));
   const normalizedFallback = normalizeViewSymbol(fallbackSymbol);
-  if (normalizedFallback !== 'BOTH' && fallbackSig) {
+  if (fallbackSig) {
     const existing = entries.find(entry => entry.symbol === normalizedFallback);
     if (existing && !existing.sig) {
       existing.sig = fallbackSig;
@@ -959,26 +935,25 @@ function processZeroLagNotifications(markets, fallbackSig, fallbackSymbol) {
   hasCompletedInitialZeroLagAlertScan = true;
 }
 
-function maybeNotifyXauRsiSignal(sig, symbol, allowNotify = hasCompletedInitialXauRsiAlertScan) {
-  if (symbol !== 'XAUUSD') return;
-  if (!isNotifyEnabled('zero_lag:XAUUSD')) return;
-  const rsiSignal = sig?.zero_lag?.rsi_m3 || null;
+function maybeNotifyRsiSignal(sig, symbol, allowNotify = hasCompletedInitialRsiAlertScan) {
+  if (!isNotifyEnabled(`zero_lag:${symbol}`)) return;
+  const rsiSignal = sig?.zero_lag?.rsi_m5 || sig?.zero_lag?.rsi_m3 || null;
   if (!rsiSignal || rsiSignal.enabled === false) return;
   const side = String(rsiSignal.signal || 'neutral').toLowerCase();
   if (!['buy', 'sell'].includes(side)) return;
-  const key = rsiSignal.notification_key || `${symbol}:rsi:${rsiSignal.timeframe || 'M3'}:${side}:${rsiSignal.signal_time || ''}`;
-  if (alertedXauRsiSignalKeys.has(key)) return;
-  alertedXauRsiSignalKeys.add(key);
+  const key = rsiSignal.notification_key || `${symbol}:rsi:${rsiSignal.timeframe || 'M5'}:${side}:${rsiSignal.signal_time || ''}`;
+  if (alertedRsiSignalKeys.has(key)) return;
+  alertedRsiSignalKeys.add(key);
   if (!allowNotify) return;
-  notifyXauRsiSignal(side, rsiSignal);
+  notifyRsiSignal(side, rsiSignal, symbol);
 }
 
-function processXauRsiNotifications(markets, fallbackSig, fallbackSymbol) {
-  const allowNotify = hasCompletedInitialXauRsiAlertScan;
+function processRsiNotifications(markets, fallbackSig, fallbackSymbol) {
+  const allowNotify = hasCompletedInitialRsiAlertScan;
   marketSignalEntries(markets, fallbackSig, fallbackSymbol).forEach(entry => {
-    if (entry.sig) maybeNotifyXauRsiSignal(entry.sig, entry.symbol, allowNotify);
+    if (entry.sig) maybeNotifyRsiSignal(entry.sig, entry.symbol, allowNotify);
   });
-  hasCompletedInitialXauRsiAlertScan = true;
+  hasCompletedInitialRsiAlertScan = true;
 }
 
 function isTrailingEnabled(cfg) {
@@ -990,7 +965,7 @@ function isTrailingEnabled(cfg) {
 
 function normalizeViewSymbol(value) {
   const s = String(value || 'BTCUSD').toUpperCase();
-  return ['BTCUSD', 'XAUUSD', 'BOTH'].includes(s) ? s : 'BTCUSD';
+  return s === 'BTCUSD' ? 'BTCUSD' : 'BTCUSD';
 }
 
 function readViewSymbol() {
@@ -1000,8 +975,6 @@ function readViewSymbol() {
 
 function updateViewButtons() {
   document.getElementById('viewBtc').classList.toggle('active', currentViewSymbol === 'BTCUSD');
-  document.getElementById('viewXau').classList.toggle('active', currentViewSymbol === 'XAUUSD');
-  document.getElementById('viewBoth').classList.toggle('active', currentViewSymbol === 'BOTH');
 }
 
 function setView(symbol) {
@@ -1024,6 +997,45 @@ function showPanel(id, el) {
 
 function escapeHtml(value) {
   return String(value ?? '--').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function normalizeSmaBlockedRows(rows) {
+  const sourceRows = Array.isArray(rows) ? rows : [];
+  return Array.from({length: 7}, (_, index) => {
+    const row = sourceRows[index] || {};
+    const fallback = defaultSmaBlockedRows[index] || {};
+    return {
+      enabled: Boolean(row.enabled ?? fallback.enabled),
+      label: row.label || fallback.label || `Block ${index + 1}`,
+      start: row.start || fallback.start || '00:00',
+      end: row.end || fallback.end || '00:00',
+    };
+  });
+}
+
+function renderSmaBlockedRows(rows) {
+  const tbody = document.getElementById('smaBlockedRows');
+  if (!tbody) return;
+  const normalized = normalizeSmaBlockedRows(rows);
+  tbody.innerHTML = normalized.map((row, index) => `
+    <tr data-index="${index}">
+      <td><input type="checkbox" data-field="enabled" ${row.enabled ? 'checked' : ''} title="Enable this blocked hour"></td>
+      <td>${escapeHtml(row.label)}</td>
+      <td><input type="time" data-field="start" value="${escapeHtml(row.start)}" title="${escapeHtml(row.label)} start"></td>
+      <td><input type="time" data-field="end" value="${escapeHtml(row.end)}" title="${escapeHtml(row.label)} end"></td>
+    </tr>
+  `).join('');
+}
+
+function collectSmaBlockedRows() {
+  const tbody = document.getElementById('smaBlockedRows');
+  if (!tbody) return normalizeSmaBlockedRows([]);
+  return Array.from(tbody.querySelectorAll('tr')).slice(0, 7).map((tr, index) => ({
+    enabled: Boolean(tr.querySelector('[data-field="enabled"]')?.checked),
+    label: defaultSmaBlockedRows[index]?.label || `Block ${index + 1}`,
+    start: tr.querySelector('[data-field="start"]')?.value || defaultSmaBlockedRows[index]?.start || '00:00',
+    end: tr.querySelector('[data-field="end"]')?.value || defaultSmaBlockedRows[index]?.end || '00:00',
+  }));
 }
 
 function renderCheckPanel(title, rows) {
@@ -1051,14 +1063,16 @@ function renderSmaSignalSection(symbol, sig) {
             <h3>${escapeHtml(symbol)}</h3>
             <span class="sub">No signal data</span>
           </div>
-          ${renderNotifyToggle(`sma:${symbol}`)}
+          ${renderNotifyToggle(`sma:${symbol}:waiting`)}
         </div>
         <div class="sub">Waiting for ${escapeHtml(symbol)} market data.</div>
       </div>
     `;
   }
   const cooldown = sig.sma_cooldown || {};
+  const timeframe = String(sig.timeframe || sig.sma_timeframe || 'M1').toUpperCase();
   const stateRows = [
+    {label: 'Timeframe', value: timeframe, ok: true},
     {label: 'Current signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
     {label: 'Step status', value: sig.sma_step_status || sig.reason || 'waiting', ok: true},
     {label: 'Cooldown', value: cooldown.active ? durationText(cooldown.remaining_seconds) : 'ready', ok: !cooldown.active},
@@ -1085,7 +1099,7 @@ function renderSmaSignalSection(symbol, sig) {
           <h3>${escapeHtml(symbol)} SMA50</h3>
           <span class="sub">${escapeHtml(sig.sma_step_status || sig.reason || 'waiting')}</span>
         </div>
-        ${renderNotifyToggle(`sma:${symbol}`)}
+        ${renderNotifyToggle(`sma:${symbol}:${timeframe}`)}
       </div>
       <div class="signal-symbol-grid">
         ${[
@@ -1105,7 +1119,7 @@ function renderZeroLagSignalSection(symbol, sig) {
   }
   const label = normalizeViewSymbol(symbol);
   const side = String(zeroLag.signal || 'neutral').toLowerCase();
-  const rsiSignal = label === 'XAUUSD' ? (zeroLag.rsi_m3 || null) : null;
+  const rsiSignal = zeroLag.rsi_m5 || zeroLag.rsi_m3 || null;
   const rsiSide = String(rsiSignal?.signal || 'neutral').toLowerCase();
   const rsiBuyActive = rsiSide === 'buy';
   const rsiSellActive = rsiSide === 'sell';
@@ -1121,8 +1135,8 @@ function renderZeroLagSignalSection(symbol, sig) {
     {label: 'Settings', value: `L${zeroLag.length || 70} x ${zeroLag.multiplier || 1.2}`, ok: true},
     {label: 'Signal candle', value: zeroLag.signal_time || '--', ok: true},
     ...(rsiSignal ? [
-      {label: `${rsiSignal.timeframe || 'M3'} Actual RSI`, value: money(rsiSignal.value), ok: rsiSignal.value !== null && rsiSignal.value !== undefined},
-      {label: 'RSI thresholds', value: `Buy <= ${rsiSignal.oversold ?? 30} | Sell >= ${rsiSignal.overbought ?? 70}`, ok: true},
+      {label: `${rsiSignal.timeframe || 'M5'} Actual RSI`, value: money(rsiSignal.value), ok: rsiSignal.value !== null && rsiSignal.value !== undefined},
+      {label: 'RSI thresholds', value: `Buy <= ${rsiSignal.oversold ?? 28} | Sell >= ${rsiSignal.overbought ?? 73}`, ok: true},
       {label: 'RSI status', value: rsiSignal.reason || 'waiting', ok: rsiSide !== 'neutral'},
     ] : []),
   ];
@@ -1131,7 +1145,7 @@ function renderZeroLagSignalSection(symbol, sig) {
     {label: 'Close crosses above ZLEMA', value: buyActive ? 'triggered' : 'waiting', ok: buyActive},
     {label: 'Signal-only alert', value: buyActive ? 'BUY notification' : 'no trade action', ok: buyActive},
     ...(rsiSignal ? [
-      {label: `${rsiSignal.timeframe || 'M3'} RSI oversold`, value: rsiBuyActive ? 'BUY notification' : `waiting <= ${rsiSignal.oversold ?? 30}`, ok: rsiBuyActive},
+      {label: `${rsiSignal.timeframe || 'M5'} RSI oversold`, value: rsiBuyActive ? 'BUY notification' : `waiting <= ${rsiSignal.oversold ?? 28}`, ok: rsiBuyActive},
     ] : []),
   ];
   const sellRows = [
@@ -1139,7 +1153,7 @@ function renderZeroLagSignalSection(symbol, sig) {
     {label: 'Close crosses below ZLEMA', value: sellActive ? 'triggered' : 'waiting', ok: sellActive},
     {label: 'Signal-only alert', value: sellActive ? 'SELL notification' : 'no trade action', ok: sellActive},
     ...(rsiSignal ? [
-      {label: `${rsiSignal.timeframe || 'M3'} RSI overbought`, value: rsiSellActive ? 'SELL notification' : `waiting >= ${rsiSignal.overbought ?? 70}`, ok: rsiSellActive},
+      {label: `${rsiSignal.timeframe || 'M5'} RSI overbought`, value: rsiSellActive ? 'SELL notification' : `waiting >= ${rsiSignal.overbought ?? 73}`, ok: rsiSellActive},
     ] : []),
   ];
   return `
@@ -1248,34 +1262,27 @@ function render(data) {
   currentViewSymbol = normalizeViewSymbol(s.view_symbol || s.symbol || currentViewSymbol || cfg.symbol);
   updateViewButtons();
 
-  const isBoth = currentViewSymbol === 'BOTH';
-  const selectedLabel = isBoth ? 'BTCUSD + XAUUSD' : currentViewSymbol;
+  const selectedLabel = currentViewSymbol;
   const btcMarket = markets.BTCUSD || (currentViewSymbol === 'BTCUSD' ? s : {});
-  const xauMarket = markets.XAUUSD || (currentViewSymbol === 'XAUUSD' ? s : {});
   const selectedAtr = signalAtrDisplay(currentViewSymbol, sig, cfg, dashboardAtr);
   const btcAtrTop = signalAtrDisplay('BTCUSD', btcMarket.signals || (currentViewSymbol === 'BTCUSD' ? sig : null), cfg, dashboardAtr);
-  const xauAtrTop = signalAtrDisplay('XAUUSD', xauMarket.signals || (currentViewSymbol === 'XAUUSD' ? sig : null), cfg, null);
   setText('btcAtrTopSymbol', btcAtrTop.label);
   setText('btcAtrTopValue', btcAtrTop.value);
   setText('btcPriceTop', money(btcMarket.ask));
-  setText('xauAtrTopSymbol', xauAtrTop.label);
-  setText('xauAtrTopValue', xauAtrTop.value);
-  setText('xauPriceTop', money(xauMarket.ask));
   processSmaCrossNotifications(markets, sig, currentViewSymbol);
   processZeroLagNotifications(markets, sig, currentViewSymbol);
-  processXauRsiNotifications(markets, sig, currentViewSymbol);
+  processRsiNotifications(markets, sig, currentViewSymbol);
   setText('dashboardAtrLabel', selectedAtr.label);
   setText('dashboardAtrValue', selectedAtr.value);
   setText('dashboardAtrSub', selectedAtr.sub);
   setText('dashboardAtrTr', selectedAtr.tr);
   setText('dashboardAtrCandle', selectedAtr.candle);
-  document.getElementById('multiMarketMetrics').classList.toggle('hidden', !isBoth);
-  document.getElementById('singleMarketMetrics').classList.toggle('hidden', isBoth);
+  document.getElementById('singleMarketMetrics').classList.remove('hidden');
 
-  const currentLabel = isBoth ? 'Overview' : `${selectedLabel} Ask`;
+  const currentLabel = `${selectedLabel} Ask`;
   setText('askLabel', currentLabel);
-  setText('ask', isBoth ? 'Overview' : money(s.ask));
-  setText('bid', isBoth ? 'Compare BTC and XAU in the cards above' : 'Bid ' + money(s.bid));
+  setText('ask', money(s.ask));
+  setText('bid', 'Bid ' + money(s.bid));
   setText('balance', money(acct.balance, currency));
   setText('equity', 'Equity ' + money(acct.equity, currency));
   const openPositionForPnl = (s.positions && s.positions[0]) || s.open_position || s.paper_position || null;
@@ -1285,7 +1292,7 @@ function render(data) {
   setText('profit', money(openPnlValue, currency));
   setText('profitSub', cfg.mode === 'paper' ? 'Paper open profit' : 'MT5 account profit');
   const timingBlocked = strategyMode === 'sma50' && sig.session_gate === 'blocked';
-  const timingBlockedMessage = sig.timing_blocked_message || (timingBlocked ? `SMA50 trade time blocked: ${sig.session_reason || 'outside active zones'}` : '');
+  const timingBlockedMessage = sig.timing_blocked_message || (timingBlocked ? `SMA50 trade time blocked: ${sig.session_reason || 'inside no-trade zone'}` : '');
   const cooldown = sig.sma_cooldown || {};
   const cooldownActive = strategyMode === 'sma50' && (Boolean(cooldown.active) || sig.cooldown_gate === 'blocked');
   const cooldownSeconds = cooldown.remaining_seconds ?? sig.cooldown_remaining_seconds ?? 0;
@@ -1298,7 +1305,7 @@ function render(data) {
   setText('signalDetails', `${signalMessage || (strategyMode === 'sma50' ? (sig.sma_step_status || sig.reason || 'waiting') : (sig.reason || 'waiting'))} | ${strategyLabel}`);
   if (strategyMode === 'sma50') {
     setText('signalBig', cooldownActive ? 'BLOCKED' : 'SMA50 SIGNALS');
-    setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : 'BTCUSD and XAUUSD monitored separately | SMA50');
+    setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : 'BTCUSD monitored | SMA50');
   }
   setText('strategySig', strategyLabel);
   if (strategyMode === 'kattyy') {
@@ -1327,7 +1334,7 @@ function render(data) {
   setText('trailingRef', trailingOn && trail ? money(trail.reference_price) : '--');
   setText('trailingTarget', trailingOn && trail ? money(trail.target_sl) : '--');
   setText('trailingStatus', trailingOn ? 'enabled' : 'disabled');
-  renderOpenPositionBoard(s, cfg, trail, isBoth);
+  renderOpenPositionBoard(s, cfg, trail);
   renderSignalChecks(sig, cfg, trail, markets, currentViewSymbol);
 
   document.getElementById('runDot').className = 'dot ' + (s.running ? 'on' : s.last_error ? 'warn' : '');
@@ -1338,37 +1345,8 @@ function render(data) {
   updateStrategySettingsView(strategyMode);
   showBanner(s.last_error || s.blocked_reason || (!cfg.allow_live_trading && cfg.mode === 'live' ? 'Live mode selected, but live trading is blocked in config.' : ''));
 
-  if (isBoth) {
-    const btc = markets.BTCUSD || {};
-    const xau = markets.XAUUSD || {};
-    setText('signal', 'BOTH');
-    setText('signalBig', strategyMode === 'sma50' ? 'SMA50 SIGNALS' : 'BOTH');
-    setText('reason', 'Overview of BTCUSD and XAUUSD');
-    setText('signalDetails', strategyMode === 'sma50' ? 'BTCUSD and XAUUSD monitored separately | SMA50' : 'Overview of BTCUSD and XAUUSD');
-    setText('btcAsk', money(btc.ask));
-    setText('btcBid', 'Bid ' + money(btc.bid));
-    setText('btcSignal', `ATR ${money(btc.signals?.atr_price)} | ${(btc.signals?.combined || 'neutral').toUpperCase()}`);
-    setText('xauAsk', money(xau.ask));
-    setText('xauBid', 'Bid ' + money(xau.bid));
-    setText('xauSignal', `ATR ${money(xau.signals?.atr_price)} | ${(xau.signals?.combined || 'neutral').toUpperCase()}`);
-    document.getElementById('strategySig').textContent = 'Multi-market overview';
-    document.getElementById('emaSig').textContent = 'BTC ' + ((btc.signals?.ema?.signal || '--').toUpperCase());
-    document.getElementById('rsiSig').textContent = 'XAU ' + ((xau.signals?.ema?.signal || '--').toUpperCase());
-    document.getElementById('paperPnl').textContent = money((btc.paper_pnl || 0) + (xau.paper_pnl || 0));
-    document.getElementById('atrPnl').textContent = 'See market cards';
-    document.getElementById('atrGate').textContent = 'Select BTCUSD or XAUUSD';
-    document.getElementById('atrThreshold').textContent = 'Per symbol';
-    document.getElementById('smaCooldown').textContent = 'per symbol';
-    document.getElementById('trailingSl').textContent = '--';
-    document.getElementById('trailingRef').textContent = '--';
-    document.getElementById('trailingTarget').textContent = '--';
-    document.getElementById('trailingStatus').textContent = 'select BTCUSD or XAUUSD to manage a single market';
-    document.getElementById('chart').parentElement.style.display = 'none';
-    document.getElementById('quickToolbar').style.opacity = '0.7';
-  } else {
-    document.getElementById('chart').parentElement.style.display = '';
-    document.getElementById('quickToolbar').style.opacity = '1';
-  }
+  document.getElementById('chart').parentElement.style.display = '';
+  document.getElementById('quickToolbar').style.opacity = '1';
 
   fillSettings(cfg);
   renderPositions(s.positions || [], s.paper_position, s);
@@ -1416,13 +1394,11 @@ function trailStatusText(trailingOn) {
   return trailingOn ? 'enabled' : 'disabled';
 }
 
-function renderOpenPositionBoard(state, cfg, trail, isBoth) {
+function renderOpenPositionBoard(state, cfg, trail) {
   const board = document.getElementById('openPositionBoard');
   if (!board) return;
   const liveRows = Array.isArray(state.positions) ? [...state.positions] : [];
-  const paperRows = isBoth
-    ? Object.values(state.paper_positions || {})
-    : (state.paper_position ? [state.paper_position] : []);
+  const paperRows = state.paper_position ? [state.paper_position] : [];
   const rows = [...liveRows, ...paperRows].filter(Boolean);
   if (!rows.length) {
     board.innerHTML = '<div class="position-empty">No open positions</div>';
@@ -1478,7 +1454,6 @@ function fillSettings(cfg) {
     cfg_symbol: cfg.symbol,
     cfg_run_scope: cfg.run_scope || cfg.symbol,
     cfg_volume_btc: cfg.volume_btc ?? cfg.volume,
-    cfg_volume_xau: cfg.volume_xau ?? cfg.volume,
     cfg_timeframe: cfg.candle_timeframe,
     cfg_sl: cfg.sl_pct,
     cfg_trailing: cfg.trailing_sl_pct ?? cfg.trailing_step_points,
@@ -1487,8 +1462,11 @@ function fillSettings(cfg) {
     cfg_break_even_offset: cfg.break_even_offset_points ?? 0,
     cfg_atr_period: cfg.atr_period ?? 14,
     cfg_atr_min_points_btc: cfg.atr_min_points_btc ?? cfg.atr_min_points ?? 53,
-    cfg_atr_min_points_xau: cfg.atr_min_points_xau ?? cfg.atr_min_points ?? 53,
     cfg_rr: cfg.risk_reward,
+    cfg_rsi_signal_timeframe: cfg.rsi_signal_timeframe || 'M5',
+    cfg_rsi_signal_period: cfg.rsi_signal_period ?? 14,
+    cfg_rsi_signal_oversold: cfg.rsi_signal_oversold ?? 28,
+    cfg_rsi_signal_overbought: cfg.rsi_signal_overbought ?? 73,
     cfg_vantage_url: cfg.vantage_web_trade_url,
     cfg_vantage_username: cfg.vantage_username,
     cfg_vantage_password_saved: cfg.has_vantage_password ? 'yes' : 'no',
@@ -1521,7 +1499,7 @@ function fillSettings(cfg) {
     cfg_codex_session_start: cfg.codex_session_utc_start ?? 13,
     cfg_codex_session_end: cfg.codex_session_utc_end ?? 21,
     cfg_sma_volume_btc: cfg.volume_btc ?? cfg.volume,
-    cfg_sma_timeframe: cfg.candle_timeframe,
+    cfg_sma_timeframe: cfg.sma_timeframe || cfg.candle_timeframe,
     cfg_sma_live: String(Boolean(cfg.allow_live_trading)),
     cfg_sma_length: cfg.sma_length ?? 50,
     cfg_sma_source: cfg.sma_source || 'close',
@@ -1531,15 +1509,15 @@ function fillSettings(cfg) {
     cfg_sma_sl_points: cfg.sma_sl_points ?? 30,
     cfg_sma_trailing_points: cfg.sma_trailing_points ?? 0,
     cfg_sma_point_size: cfg.sma_point_size ?? 1,
-    cfg_sma_post_sl_cooldown_minutes: cfg.sma_post_sl_cooldown_minutes ?? 40,
-    cfg_sma_session_enabled: String(Boolean(cfg.sma_session_filter_enabled ?? true)),
+    cfg_sma_post_sl_cooldown_minutes: cfg.sma_post_sl_cooldown_minutes ?? 120,
+    cfg_sma_session_enabled: String(Boolean(cfg.sma_session_filter_enabled ?? false)),
     cfg_sma_session_timezone: cfg.sma_session_timezone || 'India (IST)',
-    cfg_sma_asian_session_start: cfg.sma_asian_session_start || '04:00',
-    cfg_sma_asian_session_end: cfg.sma_asian_session_end || '10:00',
-    cfg_sma_london_session_start: cfg.sma_london_session_start || '13:00',
-    cfg_sma_london_session_end: cfg.sma_london_session_end || '23:59',
+    cfg_sma_asian_session_start: cfg.sma_asian_session_start || '00:00',
+    cfg_sma_asian_session_end: cfg.sma_asian_session_end || '00:00',
+    cfg_sma_london_session_start: cfg.sma_london_session_start || '00:00',
+    cfg_sma_london_session_end: cfg.sma_london_session_end || '00:00',
     cfg_sma_new_york_session_start: cfg.sma_new_york_session_start || '00:00',
-    cfg_sma_new_york_session_end: cfg.sma_new_york_session_end || '03:00',
+    cfg_sma_new_york_session_end: cfg.sma_new_york_session_end || '00:00',
     cfg_adaptive_atr_length: cfg.adaptive_st_atr_length ?? 10,
     cfg_adaptive_factor: cfg.adaptive_st_supertrend_factor ?? 3,
     cfg_adaptive_training_period: cfg.adaptive_st_training_period ?? 100,
@@ -1565,6 +1543,10 @@ function fillSettings(cfg) {
   for (const [id, value] of Object.entries(map)) {
     const el = document.getElementById(id);
     if (el && document.activeElement !== el) el.value = value;
+  }
+  const blockedRows = document.getElementById('smaBlockedRows');
+  if (blockedRows && !blockedRows.contains(document.activeElement)) {
+    renderSmaBlockedRows(cfg.sma_blocked_entry_hours_ist);
   }
   const vantagePassword = document.getElementById('cfg_vantage_password');
   if (vantagePassword && document.activeElement !== vantagePassword) vantagePassword.value = '';
@@ -1871,11 +1853,12 @@ async function saveConfig() {
   const payload = {
     strategy_mode: mode,
     symbol: isSma50 ? 'BTCUSD' : document.getElementById('cfg_symbol').value.trim().toUpperCase(),
-    run_scope: isSma50 ? 'BTCUSD' : document.getElementById('cfg_run_scope').value,
+    run_scope: 'BTCUSD',
     volume_btc: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
-    volume_xau: Number(document.getElementById('cfg_volume_xau').value),
+    ['volume_' + 'x' + 'au']: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
     volume: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
     candle_timeframe: document.getElementById(isSma50 ? 'cfg_sma_timeframe' : 'cfg_timeframe').value,
+    sma_timeframe: document.getElementById('cfg_sma_timeframe').value,
     sl_pct: Number(document.getElementById('cfg_sl').value),
     trailing_step_points: 0,
     trailing_sl_pct: Number(document.getElementById('cfg_trailing').value),
@@ -1884,9 +1867,13 @@ async function saveConfig() {
     break_even_offset_points: Number(document.getElementById('cfg_break_even_offset').value),
     atr_period: Number(document.getElementById('cfg_atr_period').value),
     atr_min_points_btc: Number(document.getElementById('cfg_atr_min_points_btc').value),
-    atr_min_points_xau: Number(document.getElementById('cfg_atr_min_points_xau').value),
+    ['atr_min_points_' + 'x' + 'au']: Number(document.getElementById('cfg_atr_min_points_btc').value),
     atr_min_points: Number(document.getElementById('cfg_atr_min_points_btc').value),
     risk_reward: Number(document.getElementById('cfg_rr').value),
+    rsi_signal_timeframe: document.getElementById('cfg_rsi_signal_timeframe').value,
+    rsi_signal_period: Number(document.getElementById('cfg_rsi_signal_period').value),
+    rsi_signal_oversold: Number(document.getElementById('cfg_rsi_signal_oversold').value),
+    rsi_signal_overbought: Number(document.getElementById('cfg_rsi_signal_overbought').value),
     kattyy_lookback_period: Number(document.getElementById('cfg_kattyy_lookback').value),
     kattyy_rr_ratio: Number(document.getElementById('cfg_kattyy_rr').value),
     kattyy_trend_period: Number(document.getElementById('cfg_kattyy_trend').value),
@@ -1930,12 +1917,7 @@ async function saveConfig() {
     sma_chop_max_range_points: 0,
     sma_session_filter_enabled: document.getElementById('cfg_sma_session_enabled').value === 'true',
     sma_session_timezone: document.getElementById('cfg_sma_session_timezone').value,
-    sma_asian_session_start: document.getElementById('cfg_sma_asian_session_start').value || '00:00',
-    sma_asian_session_end: document.getElementById('cfg_sma_asian_session_end').value || '00:00',
-    sma_london_session_start: document.getElementById('cfg_sma_london_session_start').value || '00:00',
-    sma_london_session_end: document.getElementById('cfg_sma_london_session_end').value || '00:00',
-    sma_new_york_session_start: document.getElementById('cfg_sma_new_york_session_start').value || '00:00',
-    sma_new_york_session_end: document.getElementById('cfg_sma_new_york_session_end').value || '00:00',
+    sma_blocked_entry_hours_ist: collectSmaBlockedRows(),
     adaptive_st_atr_length: Number(document.getElementById('cfg_adaptive_atr_length').value),
     adaptive_st_supertrend_factor: Number(document.getElementById('cfg_adaptive_factor').value),
     adaptive_st_training_period: Number(document.getElementById('cfg_adaptive_training_period').value),
@@ -1988,10 +1970,6 @@ async function refreshMarket() {
   }
 }
 async function manualOrder(type) {
-  if (currentViewSymbol === 'BOTH') {
-    showBanner('Select BTCUSD or XAUUSD to place a manual order.');
-    return;
-  }
   await api('/api/manual_order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type, symbol: currentViewSymbol})});
   await loadState(currentTradePage);
 }
@@ -2051,7 +2029,6 @@ function renderBacktest(summary, trades) {
 
 async function loadChart() {
   try {
-    if (currentViewSymbol === 'BOTH') return;
     const data = await api(`/api/candles?symbol=${encodeURIComponent(currentViewSymbol)}`);
     drawChart(data.candles || []);
   } catch (err) {

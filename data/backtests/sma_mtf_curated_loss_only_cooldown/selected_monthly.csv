@@ -1,0 +1,4 @@
+month,trades,wins,losses,win_rate,net_pnl,final_capital,max_drawdown,profit_factor,expectancy,sl_count,tp_count,loss_sl_count,profit_sl_count,sl_after_50pt_mfe
+2026-05,104,29,75,27.88,578.0,1578.0,595.0,1.15,5.56,75,29,75,0,56
+2026-06,128,44,84,34.38,2456.0,3456.0,754.0,1.55,19.19,84,44,84,0,64
+2026-07,37,15,22,40.54,1189.0,2189.0,424.0,2.02,32.14,22,15,22,0,19

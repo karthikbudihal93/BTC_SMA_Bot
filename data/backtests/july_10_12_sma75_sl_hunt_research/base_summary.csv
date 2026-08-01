@@ -1,0 +1,4 @@
+timeframe,candles,trades,wins,losses,win_rate,net_pnl,max_drawdown,profit_factor,expectancy,sl_count,tp_count,fast_sl_15m,sl_after_50pt_mfe,avg_duration_min
+M1,6021,19,4,15,21.05,-110.3,148.71,0.64,-5.81,17,2,7,8,43.37
+M2,3011,12,4,8,33.33,-40.85,75.17,0.72,-3.4,11,1,2,7,68.17
+M3,2009,12,3,9,25.0,-116.24,116.24,0.28,-9.69,12,0,4,7,62.75

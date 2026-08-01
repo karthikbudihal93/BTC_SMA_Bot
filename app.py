@@ -99,6 +99,7 @@ PNL_FIELDS = ["date", "trades", "total_pnl"]
 
 TIMEFRAMES = {
     "M1": mt5.TIMEFRAME_M1,
+    "M2": mt5.TIMEFRAME_M2,
     "M3": mt5.TIMEFRAME_M3,
     "M5": mt5.TIMEFRAME_M5,
     "M15": mt5.TIMEFRAME_M15,
@@ -146,10 +147,10 @@ DEFAULT_CONFIG = {
     "volume_xau": 0.05,
     "zero_lag_length": 70,
     "zero_lag_multiplier": 1.2,
-    "xau_rsi_timeframe": "M3",
-    "xau_rsi_period": 14,
-    "xau_rsi_oversold": 30.0,
-    "xau_rsi_overbought": 70.0,
+    "rsi_signal_timeframe": "M5",
+    "rsi_signal_period": 14,
+    "rsi_signal_oversold": 28.0,
+    "rsi_signal_overbought": 73.0,
     "mode": "paper",
     "allow_live_trading": False,
     "strategy_mode": "kattyy",
@@ -204,26 +205,36 @@ DEFAULT_CONFIG = {
     "codex_session_utc_start": 13,
     "codex_session_utc_end": 21,
     "sma_length": 75,
+    "sma_timeframe": "M1",
     "sma_source": "close",
     "sma_offset": 0,
-    "sma_tp_points": 400.0,
-    "sma_sl_points": 200.0,
+    "sma_tp_points": 800.0,
+    "sma_sl_points": 250.0,
     "sma_trailing_points": 0.0,
-    "sma_confirm_points": 50.0,
+    "sma_confirm_points": 75.0,
     "sma_point_size": 1.0,
-    "sma_post_sl_cooldown_minutes": 40,
+    "sma_post_sl_cooldown_minutes": 120,
+    "sma_blocked_entry_hours_ist": [
+        {"enabled": True, "label": "Block 1", "start": "00:00", "end": "01:00"},
+        {"enabled": True, "label": "Block 2", "start": "01:00", "end": "02:00"},
+        {"enabled": True, "label": "Block 3", "start": "03:00", "end": "04:00"},
+        {"enabled": True, "label": "Block 4", "start": "09:00", "end": "10:00"},
+        {"enabled": True, "label": "Block 5", "start": "15:00", "end": "16:00"},
+        {"enabled": True, "label": "Block 6", "start": "16:00", "end": "17:00"},
+        {"enabled": True, "label": "Block 7", "start": "17:00", "end": "18:00"},
+    ],
     "sma_reentry_breakout_points": 0.0,
     "sma_chop_filter_enabled": False,
     "sma_chop_lookback_bars": 45,
     "sma_chop_max_range_points": 0.0,
-    "sma_session_filter_enabled": True,
+    "sma_session_filter_enabled": False,
     "sma_session_timezone": "India (IST)",
-    "sma_asian_session_start": "04:00",
-    "sma_asian_session_end": "10:00",
-    "sma_london_session_start": "13:00",
-    "sma_london_session_end": "23:59",
+    "sma_asian_session_start": "00:00",
+    "sma_asian_session_end": "00:00",
+    "sma_london_session_start": "00:00",
+    "sma_london_session_end": "00:00",
     "sma_new_york_session_start": "00:00",
-    "sma_new_york_session_end": "03:00",
+    "sma_new_york_session_end": "00:00",
     "adaptive_st_atr_length": 10,
     "adaptive_st_supertrend_factor": 3.0,
     "adaptive_st_training_period": 100,
@@ -254,6 +265,9 @@ DEFAULT_CONFIG = {
     "vantage_web_trade_url": "",
     "vantage_username": "",
     "vantage_password": "",
+    "notifications_enabled": False,
+    "whatsapp_enabled": False,
+    "signal_notifications_enabled": False,
 }
 
 app = Flask(__name__)
@@ -484,6 +498,9 @@ def load_config() -> dict[str, Any]:
     config.pop("trailing_activation_points", None)
     config["symbol"] = normalize_market_symbol(config.get("symbol", "BTCUSD"))
     config["run_scope"] = normalize_market_symbol(config.get("run_scope") or config.get("symbol") or "BTCUSD")
+    config["candle_timeframe"] = normalize_timeframe(config.get("candle_timeframe"), "M1")
+    config["sma_timeframe"] = normalize_timeframe(config.get("sma_timeframe") or config.get("candle_timeframe"), "M1")
+    config["sma_blocked_entry_hours_ist"] = sanitize_sma_blocked_entry_hours(config.get("sma_blocked_entry_hours_ist"))
     save_config()
     with state_lock:
         bot_state["mode"] = config.get("mode", "paper")
@@ -514,6 +531,28 @@ def configured_run_symbols() -> list[str]:
     if scope in MARKET_SYMBOLS:
         return [scope]
     return ["BTCUSD"]
+
+
+def normalize_timeframe(value: Any, default: str = "M5") -> str:
+    tf = str(value or default).upper().strip()
+    return tf if tf in TIMEFRAMES else default
+
+
+def sma_timeframe() -> str:
+    return normalize_timeframe(config.get("sma_timeframe") or config.get("candle_timeframe"), "M1")
+
+
+def strategy_timeframe() -> str:
+    if str(config.get("strategy_mode", "")).lower() == "sma50":
+        return sma_timeframe()
+    return normalize_timeframe(config.get("candle_timeframe"), "M5")
+
+
+def strategy_candle_count() -> int:
+    base = int(config.get("candle_count", 160) or 160)
+    if str(config.get("strategy_mode", "")).lower() == "sma50":
+        base = max(base, int(config.get("sma_length", 75) or 75) + int(config.get("atr_period", 14) or 14) + 10)
+    return base
 
 
 def requested_view_symbol() -> str:
@@ -1407,7 +1446,8 @@ def latest_tick(symbol: str) -> dict[str, Any]:
 
 
 def candles(symbol: str, timeframe: str, count: int) -> pd.DataFrame:
-    tf = TIMEFRAMES.get(str(timeframe).upper(), mt5.TIMEFRAME_M5)
+    timeframe = normalize_timeframe(timeframe, "M5")
+    tf = TIMEFRAMES.get(timeframe, mt5.TIMEFRAME_M5)
     mt5.symbol_select(symbol, True)
     rates = mt5.copy_rates_from_pos(symbol, tf, 0, int(count))
     if rates is None or len(rates) == 0:
@@ -2031,18 +2071,23 @@ def calculate_zero_lag_signal(df: pd.DataFrame, symbol: str | None = None) -> di
     }
 
 
-def calculate_xau_rsi_signal() -> dict[str, Any]:
-    timeframe = str(config.get("xau_rsi_timeframe", "M3") or "M3").upper()
-    period = max(1, int(config.get("xau_rsi_period", 14) or 14))
-    oversold = float(config.get("xau_rsi_oversold", 30.0) or 30.0)
-    overbought = float(config.get("xau_rsi_overbought", 70.0) or 70.0)
+def rsi_signal_timeframe() -> str:
+    return str(config.get("rsi_signal_timeframe", config.get("xau_rsi_timeframe", "M5")) or "M5").upper()
+
+
+def calculate_rsi_signal(symbol: str) -> dict[str, Any]:
+    sym = selected_symbol_or_default(symbol)
+    timeframe = rsi_signal_timeframe()
+    period = max(1, int(config.get("rsi_signal_period", config.get("xau_rsi_period", 14)) or 14))
+    oversold = float(config.get("rsi_signal_oversold", config.get("xau_rsi_oversold", 28.0)) or 28.0)
+    overbought = float(config.get("rsi_signal_overbought", config.get("xau_rsi_overbought", 73.0)) or 73.0)
     count = max(period + 20, 80)
-    frame = candles("XAUUSD", timeframe, count)
+    frame = candles(sym, timeframe, count)
     signal_df = closed_candle_frame(frame)
     if signal_df is None or len(signal_df) < period + 1:
         return {
             "enabled": True,
-            "symbol": "XAUUSD",
+            "symbol": sym,
             "timeframe": timeframe,
             "period": period,
             "signal": "neutral",
@@ -2058,19 +2103,19 @@ def calculate_xau_rsi_signal() -> dict[str, Any]:
     signal_time = raw_time.isoformat() if hasattr(raw_time, "isoformat") else str(raw_time) if raw_time is not None else utc_now()
     if value is None:
         signal = "neutral"
-        reason = f"XAUUSD {timeframe} RSI unavailable"
+        reason = f"{sym} {timeframe} RSI unavailable"
     elif value <= oversold:
         signal = "buy"
-        reason = f"XAUUSD {timeframe} RSI oversold at {value:.2f}"
+        reason = f"{sym} {timeframe} RSI oversold at {value:.2f}"
     elif value >= overbought:
         signal = "sell"
-        reason = f"XAUUSD {timeframe} RSI overbought at {value:.2f}"
+        reason = f"{sym} {timeframe} RSI overbought at {value:.2f}"
     else:
         signal = "neutral"
-        reason = f"XAUUSD {timeframe} RSI neutral at {value:.2f}"
+        reason = f"{sym} {timeframe} RSI neutral at {value:.2f}"
     return {
         "enabled": True,
-        "symbol": "XAUUSD",
+        "symbol": sym,
         "timeframe": timeframe,
         "period": period,
         "signal": signal,
@@ -2079,7 +2124,7 @@ def calculate_xau_rsi_signal() -> dict[str, Any]:
         "oversold": oversold,
         "overbought": overbought,
         "signal_time": signal_time,
-        "notification_key": f"XAUUSD:rsi:{timeframe}:{signal}:{signal_time}" if signal in ("buy", "sell") else "",
+        "notification_key": f"{sym}:rsi:{timeframe}:{signal}:{signal_time}" if signal in ("buy", "sell") else "",
     }
 
 
@@ -2218,11 +2263,13 @@ def sma_step_status(signal_frame: pd.DataFrame, length: int, confirm_points: flo
 
 def calculate_sma_signal(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
     length = max(1, int(cfg.get("sma_length", 50) or 50))
+    timeframe = normalize_timeframe(cfg.get("sma_timeframe") or cfg.get("candle_timeframe"), "M1")
     closed_df = df.iloc[:-1].copy() if df is not None and len(df) > 0 else df
     if closed_df is None or len(closed_df) < length + 2:
         return {
             "strategy": "sma50",
             "strategy_label": "SMA50",
+            "timeframe": timeframe,
             "ema": {"signal": "neutral"},
             "rsi": {"signal": "neutral"},
             "combined": "neutral",
@@ -2262,6 +2309,7 @@ def calculate_sma_signal(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any
     return {
         "strategy": "sma50",
         "strategy_label": "SMA50",
+        "timeframe": timeframe,
         "ema": {"signal": "neutral"},
         "rsi": {"signal": "neutral"},
         "combined": combined,
@@ -2316,6 +2364,27 @@ def session_minutes_allows(current: int, start: int, end: int) -> bool:
     return current >= start or current < end
 
 
+def sanitize_sma_blocked_entry_hours(value: Any) -> list[dict[str, Any]]:
+    defaults = DEFAULT_CONFIG.get("sma_blocked_entry_hours_ist", [])
+    rows = value if isinstance(value, list) else []
+    sanitized: list[dict[str, Any]] = []
+    for index in range(7):
+        row = rows[index] if index < len(rows) and isinstance(rows[index], dict) else {}
+        fallback = defaults[index] if index < len(defaults) and isinstance(defaults[index], dict) else {}
+        label = str(row.get("label") or fallback.get("label") or f"Block {index + 1}")[:40]
+        start = format_session_minutes(parse_session_minutes(row.get("start"), str(fallback.get("start") or "00:00")))
+        end = format_session_minutes(parse_session_minutes(row.get("end"), str(fallback.get("end") or "00:00")))
+        sanitized.append(
+            {
+                "enabled": bool(row.get("enabled", fallback.get("enabled", False))),
+                "label": label,
+                "start": start,
+                "end": end,
+            }
+        )
+    return sanitized
+
+
 def sma_session_timezone() -> dt.tzinfo:
     raw = str(config.get("sma_session_timezone", "UTC") or "UTC").strip()
     if raw == "Exchange Server":
@@ -2331,20 +2400,68 @@ def sma_session_timezone() -> dt.tzinfo:
         return ZoneInfo("UTC")
 
 
+def timeframe_minutes(value: Any) -> int:
+    tf = normalize_timeframe(value, "M1")
+    if tf.startswith("M"):
+        try:
+            return max(1, int(tf[1:]))
+        except ValueError:
+            return 1
+    if tf.startswith("H"):
+        try:
+            return max(1, int(tf[1:]) * 60)
+        except ValueError:
+            return 60
+    return 1
+
+
+def sma_signal_entry_time(signal: dict[str, Any]) -> dt.datetime:
+    raw_time = signal.get("signal_candle_time") or signal.get("candle_time") or signal.get("time")
+    timestamp = pd.to_datetime(raw_time, errors="coerce")
+    if pd.isna(timestamp):
+        base_time = dt.datetime.now(dt.timezone.utc).astimezone(INDIA_TZ)
+    else:
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.tz_localize(INDIA_TZ)
+        else:
+            timestamp = timestamp.tz_convert(INDIA_TZ)
+        base_time = timestamp.to_pydatetime()
+    tf = signal.get("timeframe") or signal.get("sma_timeframe") or config.get("sma_timeframe") or config.get("candle_timeframe")
+    return base_time + dt.timedelta(minutes=timeframe_minutes(tf))
+
+
 def sma_session_allows(signal: dict[str, Any]) -> tuple[bool, str | None, str]:
-    if not bool(config.get("sma_session_filter_enabled", True)):
-        return True, None, "disabled"
     session_tz = sma_session_timezone()
-    local_time = dt.datetime.now(dt.timezone.utc).astimezone(session_tz)
+    entry_time = sma_signal_entry_time(signal)
+    local_time = entry_time.astimezone(session_tz)
     current_minutes = int(local_time.hour) * 60 + int(local_time.minute)
     current_label = format_session_minutes(current_minutes)
+    if not bool(config.get("sma_session_filter_enabled", True)):
+        return True, current_label, "disabled"
     zone_label = str(config.get("sma_session_timezone", "UTC") or "UTC")
+    blocked_hour_rows = sanitize_sma_blocked_entry_hours(config.get("sma_blocked_entry_hours_ist"))
+    config["sma_blocked_entry_hours_ist"] = blocked_hour_rows
+    blocked_hour_labels: list[str] = []
+    for row in blocked_hour_rows:
+        if not bool(row.get("enabled", False)):
+            continue
+        start = parse_session_minutes(row.get("start"), "00:00")
+        end = parse_session_minutes(row.get("end"), "00:00")
+        if start == end:
+            continue
+        blocked_label = f"{row.get('label') or 'Block'} {format_session_minutes(start)}-{format_session_minutes(end)}"
+        blocked_hour_labels.append(blocked_label)
+        if session_minutes_allows(current_minutes, start, end):
+            return False, current_label, f"{zone_label} {current_label}, inside blocked hour {blocked_label}"
+    if blocked_hour_labels:
+        return True, current_label, f"{zone_label} {current_label}, outside blocked hours: {', '.join(blocked_hour_labels)}"
+
     session_zones = (
         ("New York", "sma_new_york_session_start", "sma_new_york_session_end"),
         ("Asian", "sma_asian_session_start", "sma_asian_session_end"),
         ("London", "sma_london_session_start", "sma_london_session_end"),
     )
-    active_labels: list[str] = []
+    blocked_labels: list[str] = []
     disabled_labels: list[str] = []
     for name, start_key, end_key in session_zones:
         start = parse_session_minutes(config.get(start_key), "00:00")
@@ -2354,12 +2471,12 @@ def sma_session_allows(signal: dict[str, Any]) -> tuple[bool, str | None, str]:
         if start == end:
             disabled_labels.append(f"{name} disabled")
             continue
-        active_label = f"{name} {start_label}-{end_label}"
-        active_labels.append(active_label)
+        blocked_label = f"{name} {start_label}-{end_label}"
+        blocked_labels.append(blocked_label)
         if session_minutes_allows(current_minutes, start, end):
-            return True, current_label, f"{zone_label} {current_label}, active zone {active_label}"
-    if active_labels:
-        return False, current_label, f"{zone_label} {current_label}, outside active zones: {', '.join(active_labels)}"
+            return False, current_label, f"{zone_label} {current_label}, inside no-trade zone {blocked_label}"
+    if blocked_labels:
+        return True, current_label, f"{zone_label} {current_label}, outside no-trade zones: {', '.join(blocked_labels)}"
 
     # Backward compatibility for older config files that only have one window.
     if config.get("sma_session_start") is not None or config.get("sma_session_end") is not None:
@@ -2368,10 +2485,13 @@ def sma_session_allows(signal: dict[str, Any]) -> tuple[bool, str | None, str]:
         start_label = format_session_minutes(start)
         end_label = format_session_minutes(end)
         if start == end:
-            return False, current_label, f"{zone_label} {current_label}, no active SMA50 zones"
-        allowed = session_minutes_allows(current_minutes, start, end)
-        return allowed, current_label, f"{zone_label} {current_label}, allowed {start_label}-{end_label}"
-    return False, current_label, f"{zone_label} {current_label}, no active SMA50 zones"
+            return True, current_label, f"{zone_label} {current_label}, no SMA50 no-trade zones"
+        blocked = session_minutes_allows(current_minutes, start, end)
+        return (not blocked), current_label, (
+            f"{zone_label} {current_label}, "
+            + (f"inside no-trade zone {start_label}-{end_label}" if blocked else f"outside no-trade zone {start_label}-{end_label}")
+        )
+    return True, current_label, f"{zone_label} {current_label}, no SMA50 no-trade zones"
 
 
 def matching_entry_for_exit(exit_trade: dict[str, Any]) -> dict[str, Any] | None:
@@ -2421,12 +2541,21 @@ def latest_stop_loss_exit(symbol: str) -> dict[str, Any] | None:
     exits = [
         trade
         for trade in trade_log
-        if normalize_market_symbol(trade.get("symbol")) == symbol and trade_is_stop_loss_exit(trade)
+        if normalize_market_symbol(trade.get("symbol")) == symbol
+        and trade_is_stop_loss_exit(trade)
+        and trade_is_loss_cooldown_exit(trade)
     ]
     if not exits:
         return None
     exits.sort(key=lambda trade: to_india_datetime(journal_time_for_trade(trade)))
     return exits[-1]
+
+
+def trade_is_loss_cooldown_exit(trade: dict[str, Any]) -> bool:
+    pnl = number_value(trade.get("pnl"))
+    if pnl is None:
+        pnl = number_value(trade.get("net_pnl"))
+    return pnl is None or pnl < 0
 
 
 def sma_cooldown_status(symbol: str) -> dict[str, Any]:
@@ -2629,17 +2758,16 @@ def calculate_signal(df: pd.DataFrame, symbol: str | None = None) -> dict[str, A
             "signal": "neutral",
             "reason": f"Zero Lag unavailable: {exc}",
         }
-    if zero_lag_symbol == "XAUUSD":
-        try:
-            signal["zero_lag"]["rsi_m3"] = calculate_xau_rsi_signal()
-        except Exception as exc:
-            signal["zero_lag"]["rsi_m3"] = {
-                "enabled": True,
-                "symbol": "XAUUSD",
-                "timeframe": str(config.get("xau_rsi_timeframe", "M3") or "M3").upper(),
-                "signal": "neutral",
-                "reason": f"XAUUSD RSI unavailable: {exc}",
-            }
+    try:
+        signal["zero_lag"]["rsi_m5"] = calculate_rsi_signal(zero_lag_symbol)
+    except Exception as exc:
+        signal["zero_lag"]["rsi_m5"] = {
+            "enabled": True,
+            "symbol": zero_lag_symbol,
+            "timeframe": rsi_signal_timeframe(),
+            "signal": "neutral",
+            "reason": f"{zero_lag_symbol} RSI unavailable: {exc}",
+        }
     return signal
 
 
@@ -2783,7 +2911,27 @@ def trailing_stop_floor(symbol: str) -> float:
 
 
 def trailing_is_armed(symbol: str, side: str, entry_price: float, current_price: float, reference_price: float | None = None) -> bool:
-    return trailing_enabled()
+    if not trailing_enabled():
+        return False
+    symbol_info = mt5.symbol_info(symbol)
+    point = float(getattr(symbol_info, "point", 0.0) or 0.0)
+    if point <= 0:
+        point = 0.01
+    if current_strategy_mode() == "sma50":
+        point_size = max(0.00000001, float(config.get("sma_point_size", 1.0) or 1.0))
+        activation_distance = float(config.get("sma_trailing_points", 0.0) or 0.0) * point_size
+    elif trailing_percent_mode():
+        sl_pct = max(0.0, float(config.get("sl_pct", 0.0) or 0.0)) / 100.0
+        trailing_pct = max(0.0, float(config.get("trailing_sl_pct", 0.0) or 0.0)) / 100.0
+        activation_distance = abs(float(entry_price) * sl_pct) * trailing_pct
+    else:
+        step_points = float(config.get("trailing_step_points", 0.0) or 0.0)
+        buffer_multiplier = float(config.get("trailing_buffer_multiplier", 2.5) or 2.5)
+        activation_distance = step_points * point * buffer_multiplier
+    activation_distance = max(point, activation_distance)
+    ref = float(reference_price if reference_price is not None else current_price)
+    favorable_move = ref - entry_price if side.upper() == "BUY" else entry_price - ref
+    return favorable_move + (point * 0.5) >= activation_distance
 
 
 def trailing_price_target(
@@ -3962,9 +4110,10 @@ def run_sma50_backtest(
         if exit_event is None:
             if trail_distance > 0:
                 if side == "LONG":
-                    position["trail_reference"] = max(position["trail_reference"], high)
-                    position["sl"] = max(position["sl"], round(position["trail_reference"] - trail_distance, 2))
-                else:
+                    if high - position["entry"] >= trail_distance:
+                        position["trail_reference"] = max(position["trail_reference"], high)
+                        position["sl"] = max(position["sl"], round(position["trail_reference"] - trail_distance, 2))
+                elif position["entry"] - low >= trail_distance:
                     position["trail_reference"] = min(position["trail_reference"], low)
                     position["sl"] = min(position["sl"], round(position["trail_reference"] + trail_distance, 2))
             continue
@@ -4489,7 +4638,7 @@ def refresh_market_symbol(symbol: str, auto_trade: bool = False) -> dict[str, An
     }
     try:
         tick = latest_tick(symbol)
-        df = candles(symbol, config.get("candle_timeframe", "M5"), config.get("candle_count", 160))
+        df = candles(symbol, strategy_timeframe(), strategy_candle_count())
         positions = positions_snapshot(symbol)
         if auto_trade:
             active_positions = positions_snapshot(None)
@@ -4561,7 +4710,7 @@ def preview_market_symbol(symbol: str) -> dict[str, Any]:
     }
     try:
         tick = latest_tick(symbol)
-        df = candles(symbol, config.get("candle_timeframe", "M5"), config.get("candle_count", 160))
+        df = candles(symbol, strategy_timeframe(), strategy_candle_count())
         signal = calculate_signal(df, symbol)
         positions = market_state["positions"]
         market_state.update(
@@ -4860,10 +5009,14 @@ def api_config():
         if key in allowed:
             if key == "vantage_password" and value in (None, ""):
                 continue
+            if key == "sma_blocked_entry_hours_ist":
+                value = sanitize_sma_blocked_entry_hours(value)
             config[key] = value
     config["mode"] = "live" if config.get("mode") == "live" else "paper"
     config["symbol"] = normalize_market_symbol(config.get("symbol", "BTCUSD"))
     config["run_scope"] = normalize_market_symbol(config.get("run_scope") or config.get("symbol") or "BTCUSD")
+    config["candle_timeframe"] = normalize_timeframe(config.get("candle_timeframe"), "M1")
+    config["sma_timeframe"] = normalize_timeframe(config.get("sma_timeframe") or config.get("candle_timeframe"), "M1")
     save_config()
     with state_lock:
         bot_state["mode"] = config["mode"]
@@ -5020,7 +5173,7 @@ def api_candles():
         symbol = requested_view_symbol()
         if symbol == "BOTH":
             symbol = configured_run_symbols()[0] if configured_run_symbols() else "BTCUSD"
-        df = candles(symbol, config.get("candle_timeframe", "M5"), int(config.get("candle_count", 160)))
+        df = candles(symbol, strategy_timeframe(), strategy_candle_count())
         rows = [
             {
                 "time": row.time.isoformat(),
@@ -5039,6 +5192,7 @@ def api_candles():
 def public_config() -> dict[str, Any]:
     hidden = {"mt5_password", "vantage_password"}
     public = {k: v for k, v in config.items() if k not in hidden}
+    public["active_signal_timeframe"] = strategy_timeframe()
     public["has_vantage_password"] = bool(config.get("vantage_password"))
     return public
 
