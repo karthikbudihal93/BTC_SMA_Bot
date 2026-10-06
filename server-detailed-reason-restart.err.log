@@ -1,0 +1,9 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5050
+Press CTRL+C to quit
+127.0.0.1 - - [06/Oct/2026 10:46:58] "POST /api/start HTTP/1.1" 200 -
+127.0.0.1 - - [06/Oct/2026 10:47:52] "GET /api/candles?symbol=BTCUSD HTTP/1.1" 200 -
+127.0.0.1 - - [06/Oct/2026 10:47:53] "GET /api/news HTTP/1.1" 200 -
+127.0.0.1 - - [06/Oct/2026 10:47:54] "POST /api/refresh?page=1&page_size=20&symbol=BTCUSD HTTP/1.1" 200 -
+127.0.0.1 - - [06/Oct/2026 10:48:52] "GET /api/candles?symbol=BTCUSD HTTP/1.1" 200 -
+127.0.0.1 - - [06/Oct/2026 10:48:54] "POST /api/refresh?page=1&page_size=20&symbol=BTCUSD HTTP/1.1" 200 -

@@ -58,6 +58,8 @@ class KattyyVolumeFilterTests(unittest.TestCase):
                 "atr_period": 2,
                 "atr_min_points": 0,
                 "atr_min_points_btc": 0,
+                "atr_max_points": 1000000,
+                "atr_max_points_btc": 1000000,
             }
         )
 
@@ -165,14 +167,32 @@ class Sma50ConfirmationTests(unittest.TestCase):
         signal = app.calculate_sma_signal(self._frame(100.0, 132.0), cfg)
 
         self.assertEqual(signal["combined"], "buy")
-        self.assertIn("first later green candle", signal["signal_reason"])
+        self.assertIn("candle closed above SMA + 30 pts", signal["signal_reason"])
 
-    def test_sma_requires_previous_cross_candle(self) -> None:
+    def test_sma_buy_enters_on_cross_candle_when_threshold_reached(self) -> None:
+        cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
+        closes = [100.0] * 51 + [132.0, 132.0]
+        opens = [100.0] * 51 + [101.0, 132.0]
+        frame = pd.DataFrame(
+            {
+                "open": opens,
+                "high": [max(o, c) + 1.0 for o, c in zip(opens, closes)],
+                "low": [min(o, c) - 1.0 for o, c in zip(opens, closes)],
+                "close": closes,
+                "volume": [1.0] * len(closes),
+            }
+        )
+
+        signal = app.calculate_sma_signal(frame, cfg)
+
+        self.assertEqual(signal["combined"], "buy")
+
+    def test_sma_enters_when_later_candle_crosses_and_reaches_threshold(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
 
         signal = app.calculate_sma_signal(self._frame(100.0, 132.0, cross_close=100.0), cfg)
 
-        self.assertEqual(signal["combined"], "neutral")
+        self.assertEqual(signal["combined"], "buy")
 
     def test_sma_sell_uses_previous_cross_then_red_confirmation(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
@@ -180,7 +200,25 @@ class Sma50ConfirmationTests(unittest.TestCase):
         signal = app.calculate_sma_signal(self._frame(100.0, 68.0, cross_close=99.0), cfg)
 
         self.assertEqual(signal["combined"], "sell")
-        self.assertIn("first later red candle", signal["signal_reason"])
+        self.assertIn("candle closed below SMA - 30 pts", signal["signal_reason"])
+
+    def test_sma_sell_enters_on_cross_candle_when_threshold_reached(self) -> None:
+        cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
+        closes = [100.0] * 51 + [68.0, 68.0]
+        opens = [100.0] * 51 + [99.0, 68.0]
+        frame = pd.DataFrame(
+            {
+                "open": opens,
+                "high": [max(o, c) + 1.0 for o, c in zip(opens, closes)],
+                "low": [min(o, c) - 1.0 for o, c in zip(opens, closes)],
+                "close": closes,
+                "volume": [1.0] * len(closes),
+            }
+        )
+
+        signal = app.calculate_sma_signal(frame, cfg)
+
+        self.assertEqual(signal["combined"], "sell")
 
     def test_sma_buy_allows_later_green_after_red_cross_candle(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
@@ -196,10 +234,10 @@ class Sma50ConfirmationTests(unittest.TestCase):
 
         self.assertEqual(signal["combined"], "sell")
 
-    def test_sma_buy_setup_waits_through_non_green_candles(self) -> None:
+    def test_sma_buy_setup_waits_until_any_candle_closes_beyond_threshold(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
         closes = [100.0] * 50 + [101.0, 120.0, 132.0, 132.0]
-        opens = [100.0] * 50 + [102.0, 125.0, 100.0, 132.0]
+        opens = [100.0] * 50 + [102.0, 125.0, 140.0, 132.0]
         frame = pd.DataFrame(
             {
                 "open": opens,
@@ -214,7 +252,7 @@ class Sma50ConfirmationTests(unittest.TestCase):
 
         self.assertEqual(signal["combined"], "buy")
 
-    def test_sma_buy_setup_cancels_if_price_closes_back_below_sma(self) -> None:
+    def test_sma_buy_setup_can_rearm_after_price_closes_back_below_sma(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
         closes = [100.0] * 50 + [101.0, 95.0, 132.0, 132.0]
         opens = [100.0] * 50 + [102.0, 100.0, 100.0, 132.0]
@@ -230,7 +268,7 @@ class Sma50ConfirmationTests(unittest.TestCase):
 
         signal = app.calculate_sma_signal(frame, cfg)
 
-        self.assertEqual(signal["combined"], "neutral")
+        self.assertEqual(signal["combined"], "buy")
 
     def test_sma_step_status_resets_opposite_cross_on_new_cross(self) -> None:
         cfg = {"sma_length": 50, "sma_confirm_points": 30, "sma_point_size": 1}
@@ -250,6 +288,79 @@ class Sma50ConfirmationTests(unittest.TestCase):
 
         self.assertTrue(signal["sma_buy_steps"][0]["ok"])
         self.assertFalse(signal["sma_sell_steps"][0]["ok"])
+
+
+class SmaRsiReversalTests(unittest.TestCase):
+    def setUp(self) -> None:
+        app.bot_state["sma_rsi_reversal_state"] = {}
+
+    def _frame(self, signal_open: float, signal_close: float) -> pd.DataFrame:
+        times = pd.date_range("2026-01-01 09:00", periods=5, freq="min", tz="Asia/Kolkata")
+        opens = [100.0, 100.0, 100.0, signal_open, signal_close]
+        closes = [100.0, 100.0, 100.0, signal_close, signal_close]
+        return pd.DataFrame(
+            {
+                "time": times,
+                "open": opens,
+                "high": [max(o, c) + 1.0 for o, c in zip(opens, closes)],
+                "low": [min(o, c) - 1.0 for o, c in zip(opens, closes)],
+                "close": closes,
+                "volume": [1.0] * len(closes),
+            }
+        )
+
+    def test_rsi_buy_ready_fires_on_first_bullish_candle_then_consumes(self) -> None:
+        cfg = {"sma_rsi_period": 2, "sma_rsi_oversold": 26, "sma_rsi_overbought": 72}
+        with patch.object(app, "tradingview_rsi", return_value=pd.Series([50.0, 40.0, 30.0, 25.0])):
+            signal = app.calculate_sma_rsi_reversal_signal(self._frame(99.0, 101.0), cfg, "BTCUSD")
+
+        self.assertEqual(signal["combined"], "buy")
+        self.assertTrue(signal["rsiBuyReady"])
+
+        app.mark_sma_rsi_signal_consumed(signal, "BTCUSD")
+        state = app.sma_rsi_reversal_state("BTCUSD")
+        self.assertFalse(state["rsiBuyReady"])
+
+    def test_rsi_sell_ready_fires_on_first_bearish_candle_then_consumes(self) -> None:
+        cfg = {"sma_rsi_period": 2, "sma_rsi_oversold": 26, "sma_rsi_overbought": 72}
+        with patch.object(app, "tradingview_rsi", return_value=pd.Series([50.0, 60.0, 70.0, 73.0])):
+            signal = app.calculate_sma_rsi_reversal_signal(self._frame(101.0, 99.0), cfg, "BTCUSD")
+
+        self.assertEqual(signal["combined"], "sell")
+        self.assertTrue(signal["rsiSellReady"])
+
+        app.mark_sma_rsi_signal_consumed(signal, "BTCUSD")
+        state = app.sma_rsi_reversal_state("BTCUSD")
+        self.assertFalse(state["rsiSellReady"])
+
+    def test_stale_rsi_ready_does_not_fire_without_fresh_cross(self) -> None:
+        cfg = {"sma_rsi_period": 2, "sma_rsi_oversold": 26, "sma_rsi_overbought": 72}
+        app.update_sma_rsi_reversal_state("BTCUSD", {"rsiSellReady": True, "last_sell_cross_time": "old"})
+        with patch.object(app, "tradingview_rsi", return_value=pd.Series([50.0, 60.0, 65.0, 66.0])):
+            signal = app.calculate_sma_rsi_reversal_signal(self._frame(101.0, 99.0), cfg, "BTCUSD")
+
+        self.assertEqual(signal["combined"], "neutral")
+        state = app.sma_rsi_reversal_state("BTCUSD")
+        self.assertFalse(state["rsiSellReady"])
+
+    def test_sma_signal_takes_priority_over_rsi_reversal(self) -> None:
+        sma_signal = {
+            "combined": "sell",
+            "signal_source": "sma",
+            "reason": "SMA95 crossed below",
+            "signal_candle_time": "2026-01-01T14:36:00+05:30",
+        }
+        rsi_signal = {
+            "combined": "buy",
+            "signal_source": "rsi",
+            "reason": "RSI crossed below 26",
+            "signal_candle_time": "2026-01-01T14:37:00+05:30",
+        }
+
+        signal = app.combine_sma_and_rsi_signals(sma_signal, rsi_signal)
+
+        self.assertEqual(signal["combined"], "sell")
+        self.assertEqual(signal["signal_source"], "sma")
 
 
 class Sma50TrailingTests(unittest.TestCase):

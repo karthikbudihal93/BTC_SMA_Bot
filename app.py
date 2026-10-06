@@ -27,6 +27,7 @@ from flask_cors import CORS
 import adaptive_supertrend_strategy
 import codex_strategy
 import kattyy_strategy
+import liquidity_sweep_strategy
 from Stratergy.zero_lag_trend_signals import ZeroLagTrendSignals
 from tradingview_atr import latest_atr
 
@@ -151,9 +152,13 @@ DEFAULT_CONFIG = {
     "rsi_signal_period": 14,
     "rsi_signal_oversold": 28.0,
     "rsi_signal_overbought": 73.0,
+    "sma_rsi_period": 30,
+    "sma_rsi_oversold": 26.0,
+    "sma_rsi_overbought": 72.0,
     "mode": "paper",
     "allow_live_trading": False,
     "strategy_mode": "kattyy",
+    "daily_stop_loss_limit_usd": 50.0,
     "sl_pct": 0.5,
     "trailing_sl_pct": 0.0,
     "trailing_step_points": 0.0,
@@ -161,9 +166,12 @@ DEFAULT_CONFIG = {
     "break_even_trigger_points": 0.0,
     "break_even_offset_points": 0.0,
     "atr_period": 14,
-    "atr_min_points": 53.0,
-    "atr_min_points_btc": 53.0,
-    "atr_min_points_xau": 53.0,
+    "atr_min_points": 30.0,
+    "atr_min_points_btc": 30.0,
+    "atr_min_points_xau": 1.5,
+    "atr_max_points": 100.0,
+    "atr_max_points_btc": 100.0,
+    "atr_max_points_xau": 8.5,
     "risk_reward": 1.5,
     "fast_ema": 5,
     "slow_ema": 39,
@@ -211,6 +219,34 @@ DEFAULT_CONFIG = {
     "sma_tp_points": 800.0,
     "sma_sl_points": 250.0,
     "sma_trailing_points": 0.0,
+    "liquidity_timeframe": "M3",
+    "liquidity_sweep_lookback": 15,
+    "liquidity_sweep_right": 6,
+    "liquidity_pip_size": 0.01,
+    "liquidity_break_pips": 0.1,
+    "liquidity_require_close_back": True,
+    "liquidity_use_volume_sweep": False,
+    "liquidity_sweep_volume_threshold": 20.0,
+    "liquidity_show_sweeps": True,
+    "liquidity_show_buy_sell": True,
+    "liquidity_buy_above_sweep_high": True,
+    "liquidity_sell_below_sweep_low": True,
+    "liquidity_time_restrictions_enabled": True,
+    "liquidity_timezone": "Asia/Kolkata",
+    "liquidity_restriction1_enabled": True,
+    "liquidity_restriction1": "0000-0400",
+    "liquidity_restriction2_enabled": True,
+    "liquidity_restriction2": "1000-1100",
+    "liquidity_restriction3_enabled": True,
+    "liquidity_restriction3": "1700-1800",
+    "liquidity_restriction4_enabled": False,
+    "liquidity_restriction4": "1800-1900",
+    "liquidity_restriction5_enabled": False,
+    "liquidity_restriction5": "1900-2000",
+    "liquidity_sl_distance": 120.0,
+    "liquidity_tp_distance": 450.0,
+    "liquidity_trailing_activation": 250.0,
+    "liquidity_trailing_distance": 250.0,
     "sma_confirm_points": 75.0,
     "sma_point_size": 1.0,
     "sma_post_sl_cooldown_minutes": 120,
@@ -315,6 +351,7 @@ bot_state: dict[str, Any] = {
     "trailing_reports": [],
     "trail_marks": {},
     "kattyy_reentry_lock": None,
+    "sma_rsi_reversal_state": {},
     "markets": {},
 }
 dashboard_atr_cache: dict[str, Any] = {"key": None, "fetched_at": 0.0, "data": {}}
@@ -442,7 +479,7 @@ def fetch_today_market_news(force: bool = False) -> dict[str, Any]:
 
 
 def india_now() -> dt.datetime:
-    return dt.datetime.now(dt.timezone.utc).astimezone(INDIA_TZ)
+    return dt.datetime.now().astimezone().astimezone(INDIA_TZ)
 
 
 def to_india_datetime(value: Any | None = None) -> dt.datetime:
@@ -492,6 +529,7 @@ def load_config() -> dict[str, Any]:
         config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     else:
         config = DEFAULT_CONFIG.copy()
+    raw_sma_blocked_hours = config.get("sma_blocked_entry_hours_ist") if "sma_blocked_entry_hours_ist" in config else []
     for key, value in DEFAULT_CONFIG.items():
         config.setdefault(key, value)
     config.pop("trailing_activation_pct", None)
@@ -500,7 +538,8 @@ def load_config() -> dict[str, Any]:
     config["run_scope"] = normalize_market_symbol(config.get("run_scope") or config.get("symbol") or "BTCUSD")
     config["candle_timeframe"] = normalize_timeframe(config.get("candle_timeframe"), "M1")
     config["sma_timeframe"] = normalize_timeframe(config.get("sma_timeframe") or config.get("candle_timeframe"), "M1")
-    config["sma_blocked_entry_hours_ist"] = sanitize_sma_blocked_entry_hours(config.get("sma_blocked_entry_hours_ist"))
+    config["liquidity_timeframe"] = "M3"
+    config["sma_blocked_entry_hours_ist"] = sanitize_sma_blocked_entry_hours(raw_sma_blocked_hours)
     save_config()
     with state_lock:
         bot_state["mode"] = config.get("mode", "paper")
@@ -545,6 +584,8 @@ def sma_timeframe() -> str:
 def strategy_timeframe() -> str:
     if str(config.get("strategy_mode", "")).lower() == "sma50":
         return sma_timeframe()
+    if str(config.get("strategy_mode", "")).lower() == "liquidity_sweep":
+        return "M3"
     return normalize_timeframe(config.get("candle_timeframe"), "M5")
 
 
@@ -552,6 +593,8 @@ def strategy_candle_count() -> int:
     base = int(config.get("candle_count", 160) or 160)
     if str(config.get("strategy_mode", "")).lower() == "sma50":
         base = max(base, int(config.get("sma_length", 75) or 75) + int(config.get("atr_period", 14) or 14) + 10)
+    if str(config.get("strategy_mode", "")).lower() == "liquidity_sweep":
+        base = max(base, int(config.get("liquidity_sweep_lookback", 15) or 15) * 3 + int(config.get("liquidity_sweep_right", 6) or 6) + 20)
     return base
 
 
@@ -1915,14 +1958,16 @@ def closed_candle_frame(df: pd.DataFrame) -> pd.DataFrame:
 def atr_metrics(df: pd.DataFrame, symbol: str) -> dict[str, Any]:
     atr_period = int(config.get("atr_period", 14))
     atr_min_points = atr_min_points_for(symbol)
+    atr_max_points = atr_max_points_for(symbol)
     signal_df = closed_candle_frame(df)
     if signal_df is None or signal_df.empty:
         return {
-            "atr": {"signal": "neutral", "value": None, "period": atr_period, "min_points": atr_min_points},
+            "atr": {"signal": "neutral", "value": None, "period": atr_period, "min_points": atr_min_points, "max_points": atr_max_points},
             "atr_price": None,
             "atr_points": None,
             "atr_period": atr_period,
             "atr_min_points": atr_min_points,
+            "atr_max_points": atr_max_points,
             "atr_ok": False,
             "atr_reason": "waiting for closed candles",
         }
@@ -1942,32 +1987,45 @@ def atr_metrics(df: pd.DataFrame, symbol: str) -> dict[str, Any]:
     atr_series = true_range.rolling(atr_period).mean()
     last_atr_price = float(atr_series.iloc[-1]) if len(atr_series) and pd.notna(atr_series.iloc[-1]) else None
 
-    symbol_info = mt5.symbol_info(symbol)
-    point = float(getattr(symbol_info, "point", 0.0) or 0.0) if symbol_info else 0.0
-    if point <= 0:
-        point = 0.01
-    atr_points = (last_atr_price / point) if last_atr_price is not None else None
-    atr_ok = bool(atr_points is not None and atr_points >= atr_min_points)
-    atr_value = round(atr_points, 2) if atr_points is not None else None
+    atr_value = round(last_atr_price, 2) if last_atr_price is not None else None
+    atr_ok = bool(atr_value is not None and atr_min_points <= atr_value <= atr_max_points)
+    if atr_value is None:
+        atr_reason = "ATR unavailable"
+    elif atr_value < atr_min_points:
+        atr_reason = f"ATR {atr_value:.2f} below min {atr_min_points:g}"
+    elif atr_value > atr_max_points:
+        atr_reason = f"ATR {atr_value:.2f} above max {atr_max_points:g}"
+    else:
+        atr_reason = f"ATR {atr_value:.2f} inside {atr_min_points:g}-{atr_max_points:g}"
 
     return {
-        "atr": {"signal": "high" if atr_ok else "low", "value": atr_value, "period": atr_period, "min_points": atr_min_points},
+        "atr": {"signal": "range" if atr_ok else "blocked", "value": atr_value, "period": atr_period, "min_points": atr_min_points, "max_points": atr_max_points},
         "atr_price": round(last_atr_price, 5) if last_atr_price is not None else None,
         "atr_points": atr_value,
         "atr_period": atr_period,
         "atr_min_points": atr_min_points,
+        "atr_max_points": atr_max_points,
         "atr_ok": atr_ok,
-        "atr_reason": f"ATR {atr_value:.2f} pts" if atr_value is not None else "ATR unavailable",
+        "atr_reason": atr_reason,
     }
 
 
 def atr_min_points_for(symbol: str) -> float:
     sym = normalize_market_symbol(symbol)
     if sym == "BTCUSD":
-        return float(config.get("atr_min_points_btc", config.get("atr_min_points", 53.0)) or 0.0)
+        return float(config.get("atr_min_points_btc", config.get("atr_min_points", 30.0)) or 0.0)
     if sym == "XAUUSD":
-        return float(config.get("atr_min_points_xau", config.get("atr_min_points", 53.0)) or 0.0)
-    return float(config.get("atr_min_points", 53.0) or 0.0)
+        return float(config.get("atr_min_points_xau", config.get("atr_min_points", 1.5)) or 0.0)
+    return float(config.get("atr_min_points", 30.0) or 0.0)
+
+
+def atr_max_points_for(symbol: str) -> float:
+    sym = normalize_market_symbol(symbol)
+    if sym == "BTCUSD":
+        return float(config.get("atr_max_points_btc", config.get("atr_max_points", 100.0)) or 0.0)
+    if sym == "XAUUSD":
+        return float(config.get("atr_max_points_xau", config.get("atr_max_points", 8.5)) or 0.0)
+    return float(config.get("atr_max_points", 100.0) or 0.0)
 
 
 def calculate_ema_signal(df: pd.DataFrame) -> dict[str, Any]:
@@ -2159,7 +2217,6 @@ def sma_signal_frame(frame: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     prev_close = data["close"].astype(float).shift(1)
     prev_sma = data["SMA"].shift(1)
     close = data["close"].astype(float)
-    open_ = data["open"].astype(float)
     data["sma_confirm_distance"] = confirm_distance
     data["sma_cross_up"] = (prev_close <= prev_sma) & (close > data["SMA"])
     data["sma_cross_down"] = (prev_close >= prev_sma) & (close < data["SMA"])
@@ -2176,7 +2233,6 @@ def sma_signal_frame(frame: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
         sma_value = data.at[idx, "SMA"]
         if pd.isna(sma_value):
             continue
-        candle_open = float(data.at[idx, "open"])
         candle_close = float(data.at[idx, "close"])
         crossed_up = bool(data.at[idx, "sma_cross_up"])
         crossed_down = bool(data.at[idx, "sma_cross_down"])
@@ -2195,13 +2251,13 @@ def sma_signal_frame(frame: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
         elif sell_setup and candle_close >= float(sma_value):
             sell_setup = False
 
-        green_confirm = candle_close > candle_open and candle_close > float(sma_value) + confirm_distance
-        red_confirm = candle_close < candle_open and candle_close < float(sma_value) - confirm_distance
-        if buy_setup and not crossed_up and not buy_triggered and green_confirm:
+        buy_confirm = candle_close > float(sma_value) + confirm_distance
+        sell_confirm = candle_close < float(sma_value) - confirm_distance
+        if buy_setup and not buy_triggered and buy_confirm:
             data.at[idx, "longSignal"] = True
             buy_triggered = True
             buy_setup = False
-        elif sell_setup and not crossed_down and not sell_triggered and red_confirm:
+        elif sell_setup and not sell_triggered and sell_confirm:
             data.at[idx, "shortSignal"] = True
             sell_triggered = True
             sell_setup = False
@@ -2235,26 +2291,26 @@ def sma_step_status(signal_frame: pd.DataFrame, length: int, confirm_points: flo
     buy_waiting = buy_setup_active and not buy_ready
     sell_waiting = sell_setup_active and not sell_ready
     if buy_ready:
-        status = "BUY entry ready: SMA50 cross over done, green confirmation candle closed above confirmation"
+        status = f"BUY entry ready: SMA{length} crossed and closed above confirmation"
     elif sell_ready:
-        status = "SELL entry ready: SMA50 cross below done, red confirmation candle closed below confirmation"
+        status = f"SELL entry ready: SMA{length} crossed and closed below confirmation"
     elif buy_waiting:
-        status = "SMA50 cross over done; waiting for first green candle to close above confirmation"
+        status = f"SMA{length} cross over done; waiting for any candle to close above confirmation"
     elif sell_waiting:
-        status = "SMA50 cross below done; waiting for first red candle to close below confirmation"
+        status = f"SMA{length} cross below done; waiting for any candle to close below confirmation"
     else:
         status = f"Waiting for price to cross above or below SMA{length}"
     return {
         "sma_step_status": status,
         "sma_buy_steps": [
-            {"label": "Price crosses above SMA50", "ok": last_cross_up or buy_setup_active or buy_ready},
-            {"label": "Wait for first green candle to close above SMA + confirm", "ok": buy_ready},
-            {"label": "Enter BUY after green confirmation candle closes", "ok": buy_ready},
+            {"label": f"Price crosses above SMA{length}", "ok": last_cross_up or buy_setup_active or buy_ready},
+            {"label": "Close above SMA + confirm points", "ok": buy_ready},
+            {"label": "Enter BUY immediately", "ok": buy_ready},
         ],
         "sma_sell_steps": [
-            {"label": "Price crosses below SMA50", "ok": last_cross_down or sell_setup_active or sell_ready},
-            {"label": "Wait for first red candle to close below SMA - confirm", "ok": sell_ready},
-            {"label": "Enter SELL after red confirmation candle closes", "ok": sell_ready},
+            {"label": f"Price crosses below SMA{length}", "ok": last_cross_down or sell_setup_active or sell_ready},
+            {"label": "Close below SMA - confirm points", "ok": sell_ready},
+            {"label": "Enter SELL immediately", "ok": sell_ready},
         ],
         "sma_waiting_for": "buy_confirm" if buy_waiting else "sell_confirm" if sell_waiting else "none",
         "sma_confirm_text": f"{confirm_points:g} pts",
@@ -2299,10 +2355,10 @@ def calculate_sma_signal(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any
     step_status = sma_step_status(signal_frame, length, confirm_points)
     if bool(last.get("longSignal", False)):
         combined = "buy"
-        reason = f"SMA{length} crossed above; first later green candle closed above SMA + {confirm_points:g} pts"
+        reason = f"SMA{length} crossed above; candle closed above SMA + {confirm_points:g} pts"
     elif bool(last.get("shortSignal", False)):
         combined = "sell"
-        reason = f"SMA{length} crossed below; first later red candle closed below SMA - {confirm_points:g} pts"
+        reason = f"SMA{length} crossed below; candle closed below SMA - {confirm_points:g} pts"
     else:
         combined = "neutral"
         reason = f"No SMA{length} setup confirmation beyond {confirm_points:g} pts"
@@ -2331,6 +2387,218 @@ def calculate_sma_signal(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any
         "signal_reason": reason,
         **step_status,
     }
+
+
+def sma_rsi_reversal_state(symbol: str) -> dict[str, Any]:
+    sym = selected_symbol_or_default(symbol)
+    with state_lock:
+        states = bot_state.setdefault("sma_rsi_reversal_state", {})
+        state = states.setdefault(
+            sym,
+            {
+                "rsiBuyReady": False,
+                "rsiSellReady": False,
+                "last_buy_cross_time": None,
+                "last_sell_cross_time": None,
+                "last_signal_time": None,
+            },
+        )
+        return dict(state)
+
+
+def update_sma_rsi_reversal_state(symbol: str, updates: dict[str, Any]) -> dict[str, Any]:
+    sym = selected_symbol_or_default(symbol)
+    with state_lock:
+        states = bot_state.setdefault("sma_rsi_reversal_state", {})
+        state = states.setdefault(
+            sym,
+            {
+                "rsiBuyReady": False,
+                "rsiSellReady": False,
+                "last_buy_cross_time": None,
+                "last_sell_cross_time": None,
+                "last_signal_time": None,
+            },
+        )
+        state.update(updates)
+        return dict(state)
+
+
+def log_sma_rsi_transition(symbol: str, message: str, **details: Any) -> None:
+    detail_text = " ".join(f"{key}={value}" for key, value in details.items() if value is not None)
+    suffix = f" | {detail_text}" if detail_text else ""
+    app.logger.info("[SMA RSI] %s %s%s", selected_symbol_or_default(symbol), message, suffix)
+
+
+def calculate_sma_rsi_reversal_signal(df: pd.DataFrame, cfg: dict[str, Any], symbol: str | None = None) -> dict[str, Any]:
+    sym = selected_symbol_or_default(symbol)
+    period = max(1, int(cfg.get("sma_rsi_period", 30) or 30))
+    oversold = float(cfg.get("sma_rsi_oversold", 26.0) or 26.0)
+    overbought = float(cfg.get("sma_rsi_overbought", 72.0) or 72.0)
+    state = sma_rsi_reversal_state(sym)
+    base = {
+        "strategy": "sma50",
+        "strategy_label": "SMA50 + RSI",
+        "signal_source": "rsi",
+        "combined": "neutral",
+        "reason": f"RSI reversal waiting for {period + 2} closed candles",
+        "rsi": {"signal": "neutral"},
+        "sma_rsi_period": period,
+        "sma_rsi_oversold": oversold,
+        "sma_rsi_overbought": overbought,
+        "rsiBuyReady": bool(state.get("rsiBuyReady", False)),
+        "rsiSellReady": bool(state.get("rsiSellReady", False)),
+    }
+    closed_df = df.iloc[:-1].copy() if df is not None and len(df) > 0 else df
+    if closed_df is None or len(closed_df) < period + 2:
+        return base
+
+    closes = closed_df["close"].astype(float)
+    rsi_series = tradingview_rsi(closes, period)
+    if len(rsi_series) < 2 or pd.isna(rsi_series.iloc[-1]) or pd.isna(rsi_series.iloc[-2]):
+        base["reason"] = "RSI reversal waiting for RSI value"
+        return base
+
+    last = closed_df.iloc[-1]
+    prev_rsi = float(rsi_series.iloc[-2])
+    current_rsi = float(rsi_series.iloc[-1])
+    candle_time = signal_time_value(last) or utc_now()
+    candle_open = float(last["open"])
+    candle_close = float(last["close"])
+    bullish = candle_close > candle_open
+    bearish = candle_close < candle_open
+    updates: dict[str, Any] = {}
+    buy_crossed = prev_rsi >= oversold and current_rsi < oversold
+    sell_crossed = prev_rsi <= overbought and current_rsi > overbought
+
+    if (state.get("rsiBuyReady") or state.get("rsiSellReady")) and not buy_crossed and not sell_crossed:
+        log_sma_rsi_transition(
+            sym,
+            "State reset: stale RSI ready flag found without a fresh threshold cross",
+            candle_time=candle_time,
+            previous_rsi=f"{prev_rsi:.2f}",
+            current_rsi=f"{current_rsi:.2f}",
+            rsiBuyReady=state.get("rsiBuyReady"),
+            rsiSellReady=state.get("rsiSellReady"),
+        )
+        state["rsiBuyReady"] = False
+        state["rsiSellReady"] = False
+        updates.update({"rsiBuyReady": False, "rsiSellReady": False})
+
+    if buy_crossed and not state.get("rsiBuyReady") and not state.get("rsiSellReady") and state.get("last_buy_cross_time") != candle_time:
+        state["rsiBuyReady"] = True
+        updates.update({"rsiBuyReady": True, "last_buy_cross_time": candle_time})
+        log_sma_rsi_transition(
+            sym,
+            f"RSI crossed below {oversold:g} -> rsiBuyReady = true",
+            candle_time=candle_time,
+            previous_rsi=f"{prev_rsi:.2f}",
+            current_rsi=f"{current_rsi:.2f}",
+        )
+    if sell_crossed and not state.get("rsiBuyReady") and not state.get("rsiSellReady") and state.get("last_sell_cross_time") != candle_time:
+        state["rsiSellReady"] = True
+        updates.update({"rsiSellReady": True, "last_sell_cross_time": candle_time})
+        log_sma_rsi_transition(
+            sym,
+            f"RSI crossed above {overbought:g} -> rsiSellReady = true",
+            candle_time=candle_time,
+            previous_rsi=f"{prev_rsi:.2f}",
+            current_rsi=f"{current_rsi:.2f}",
+        )
+
+    combined = "neutral"
+    reason = f"RSI reversal armed: RSI {current_rsi:.2f}"
+    if bool(state.get("rsiBuyReady", False)) and bullish and state.get("last_signal_time") != candle_time:
+        combined = "buy"
+        reason = f"RSI crossed below {oversold:g}; first bullish candle closed"
+        log_sma_rsi_transition(sym, "Confirmation candle detected", side="BUY", candle_time=candle_time)
+    elif bool(state.get("rsiSellReady", False)) and bearish and state.get("last_signal_time") != candle_time:
+        combined = "sell"
+        reason = f"RSI crossed above {overbought:g}; first bearish candle closed"
+        log_sma_rsi_transition(sym, "Confirmation candle detected", side="SELL", candle_time=candle_time)
+    elif not bool(state.get("rsiBuyReady", False)) and not bool(state.get("rsiSellReady", False)):
+        reason = f"RSI reversal neutral at {current_rsi:.2f}"
+    elif bool(state.get("rsiBuyReady", False)) or bool(state.get("rsiSellReady", False)):
+        log_sma_rsi_transition(
+            sym,
+            "State reset: first confirmation candle did not match armed RSI side",
+            candle_time=candle_time,
+            bullish=bullish,
+            bearish=bearish,
+            rsiBuyReady=state.get("rsiBuyReady"),
+            rsiSellReady=state.get("rsiSellReady"),
+        )
+        state["rsiBuyReady"] = False
+        state["rsiSellReady"] = False
+        updates.update({"rsiBuyReady": False, "rsiSellReady": False})
+        reason = f"RSI reversal reset after first confirmation candle at {current_rsi:.2f}"
+
+    if updates:
+        state = update_sma_rsi_reversal_state(sym, updates)
+
+    base.update(
+        {
+            "combined": combined,
+            "reason": reason,
+            "signal_reason": reason,
+            "signal_candle_time": candle_time,
+            "signal_open": round(candle_open, 2),
+            "signal_close": round(candle_close, 2),
+            "rsi": {
+                "signal": combined,
+                "value": round(current_rsi, 2),
+                "previous": round(prev_rsi, 2),
+                "oversold": oversold,
+                "overbought": overbought,
+            },
+            "sma_rsi_value": round(current_rsi, 2),
+            "sma_rsi_previous": round(prev_rsi, 2),
+            "rsiBuyReady": bool(state.get("rsiBuyReady", False)),
+            "rsiSellReady": bool(state.get("rsiSellReady", False)),
+        }
+    )
+    return base
+
+
+def mark_sma_rsi_signal_consumed(signal: dict[str, Any], symbol: str) -> None:
+    if signal.get("signal_source") != "rsi" or signal.get("combined") not in ("buy", "sell"):
+        return
+    candle_time = signal.get("signal_candle_time")
+    updates = {"last_signal_time": candle_time}
+    if signal.get("combined") == "buy":
+        updates["rsiBuyReady"] = False
+    else:
+        updates["rsiSellReady"] = False
+    log_sma_rsi_transition(symbol, "Trade executed; state reset", side=signal.get("combined"), candle_time=candle_time)
+    update_sma_rsi_reversal_state(symbol, updates)
+
+
+def signal_sort_time(signal: dict[str, Any]) -> pd.Timestamp:
+    raw_time = signal.get("signal_candle_time") or signal.get("candle_time") or signal.get("time")
+    timestamp = pd.to_datetime(raw_time, errors="coerce")
+    if pd.isna(timestamp):
+        return pd.Timestamp.min.tz_localize("UTC")
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.tz_localize(INDIA_TZ)
+    return timestamp.tz_convert("UTC")
+
+
+def combine_sma_and_rsi_signals(sma_signal: dict[str, Any], rsi_signal: dict[str, Any]) -> dict[str, Any]:
+    sma_valid = sma_signal.get("combined") in ("buy", "sell")
+    rsi_valid = rsi_signal.get("combined") in ("buy", "sell")
+    chosen = sma_signal
+    if rsi_valid and not sma_valid:
+        chosen = rsi_signal
+    signal = dict(chosen)
+    signal["strategy"] = "sma50"
+    signal["strategy_label"] = "SMA50 + RSI"
+    signal["sma_signal"] = sma_signal
+    signal["rsi_reversal"] = rsi_signal
+    signal.setdefault("signal_source", "sma")
+    for key in ("sma", "sma_length", "sma_confirm_points", "sma_upper_confirm", "sma_lower_confirm", "signal_sma", "signal_upper_confirm", "signal_lower_confirm"):
+        if signal.get(key) is None and sma_signal.get(key) is not None:
+            signal[key] = sma_signal.get(key)
+    return signal
 
 
 def parse_session_minutes(value: Any, default: str) -> int:
@@ -2369,14 +2637,15 @@ def sanitize_sma_blocked_entry_hours(value: Any) -> list[dict[str, Any]]:
     rows = value if isinstance(value, list) else []
     sanitized: list[dict[str, Any]] = []
     for index in range(7):
-        row = rows[index] if index < len(rows) and isinstance(rows[index], dict) else {}
+        has_row = index < len(rows) and isinstance(rows[index], dict)
+        row = rows[index] if has_row else {}
         fallback = defaults[index] if index < len(defaults) and isinstance(defaults[index], dict) else {}
         label = str(row.get("label") or fallback.get("label") or f"Block {index + 1}")[:40]
         start = format_session_minutes(parse_session_minutes(row.get("start"), str(fallback.get("start") or "00:00")))
         end = format_session_minutes(parse_session_minutes(row.get("end"), str(fallback.get("end") or "00:00")))
         sanitized.append(
             {
-                "enabled": bool(row.get("enabled", fallback.get("enabled", False))),
+                "enabled": bool(row.get("enabled", False)) if has_row else False,
                 "label": label,
                 "start": start,
                 "end": end,
@@ -2432,8 +2701,7 @@ def sma_signal_entry_time(signal: dict[str, Any]) -> dt.datetime:
 
 def sma_session_allows(signal: dict[str, Any]) -> tuple[bool, str | None, str]:
     session_tz = sma_session_timezone()
-    entry_time = sma_signal_entry_time(signal)
-    local_time = entry_time.astimezone(session_tz)
+    local_time = dt.datetime.now().astimezone().astimezone(session_tz)
     current_minutes = int(local_time.hour) * 60 + int(local_time.minute)
     current_label = format_session_minutes(current_minutes)
     if not bool(config.get("sma_session_filter_enabled", True)):
@@ -2502,7 +2770,7 @@ def sma_current_session_status() -> dict[str, Any]:
             "current_session_reason": "disabled",
         }
     session_tz = sma_session_timezone()
-    local_time = dt.datetime.now(dt.timezone.utc).astimezone(session_tz)
+    local_time = dt.datetime.now().astimezone().astimezone(session_tz)
     current_minutes = int(local_time.hour) * 60 + int(local_time.minute)
     current_label = format_session_minutes(current_minutes)
     zone_label = str(config.get("sma_session_timezone", "UTC") or "UTC")
@@ -2574,6 +2842,41 @@ def trade_is_stop_loss_exit(trade: dict[str, Any]) -> bool:
         return False
     point_size = max(0.00000001, float(config.get("sma_point_size", 1.0) or 1.0))
     return abs(exit_price - fixed_sl) <= max(point_size, 1.0)
+
+
+def daily_stop_loss_status(now: dt.datetime | None = None) -> dict[str, Any]:
+    current_time = to_india_datetime(now or india_now())
+    loss_total = 0.0
+    for trade in trade_log:
+        if not trade_is_stop_loss_exit(trade):
+            continue
+        trade_time = journal_time_for_trade(trade)
+        if not trade_time:
+            continue
+        try:
+            if to_india_datetime(trade_time).date() != current_time.date():
+                continue
+        except (TypeError, ValueError, OverflowError):
+            continue
+        pnl = number_value(trade.get("pnl"))
+        if pnl is not None and pnl < 0:
+            loss_total += abs(pnl)
+    limit = max(0.0, float(config.get("daily_stop_loss_limit_usd", 50.0) or 0.0))
+    return {
+        "date": current_time.date().isoformat(),
+        "loss_usd": round(loss_total, 2),
+        "limit_usd": limit,
+        "blocked": limit > 0 and loss_total >= limit,
+    }
+
+
+def enforce_daily_stop_loss_limit() -> None:
+    status = daily_stop_loss_status()
+    if status["blocked"]:
+        raise RuntimeError(
+            f"Daily stop-loss limit reached: ${status['loss_usd']:.2f} / "
+            f"${status['limit_usd']:.2f}; trading resumes at 12:00 AM IST"
+        )
 
 
 def latest_stop_loss_exit(symbol: str) -> dict[str, Any] | None:
@@ -2751,7 +3054,9 @@ def calculate_signal(df: pd.DataFrame, symbol: str | None = None) -> dict[str, A
     elif strategy_mode == "codex":
         signal = codex_strategy.calculate_signal(df, config)
     elif strategy_mode == "sma50":
-        signal = calculate_sma_signal(df, config)
+        sma_signal = calculate_sma_signal(df, config)
+        rsi_reversal_signal = calculate_sma_rsi_reversal_signal(df, config, symbol)
+        signal = combine_sma_and_rsi_signals(sma_signal, rsi_reversal_signal)
         signal.update(sma_current_session_status())
         session_ok, session_time, session_reason = sma_session_allows(signal)
         signal["session_gate"] = "open" if session_ok else "blocked"
@@ -2764,6 +3069,8 @@ def calculate_signal(df: pd.DataFrame, symbol: str | None = None) -> dict[str, A
             signal["combined"] = "neutral"
             signal["reason"] = signal["timing_blocked_message"]
         signal = apply_sma_trade_guards(signal, df, symbol)
+    elif strategy_mode == "liquidity_sweep":
+        signal = liquidity_sweep_strategy.calculate_signal(df, config, selected_symbol_or_default(symbol))
     elif strategy_mode == "ml":
         signal = {
             "strategy": "ml",
@@ -2779,11 +3086,14 @@ def calculate_signal(df: pd.DataFrame, symbol: str | None = None) -> dict[str, A
 
     atr_data = atr_metrics(df, selected_symbol_or_default(symbol))
     signal.update(atr_data)
-    if not signal.get("atr_ok", False):
+    if strategy_mode == "liquidity_sweep":
+        signal["atr_gate"] = "not_used"
+        signal["atr_ok"] = True
+    elif not signal.get("atr_ok", False):
         raw_combined = signal.get("combined", "neutral")
         signal["raw_combined"] = raw_combined
         signal["combined"] = "neutral"
-        signal["reason"] = f"{signal.get('atr_reason', 'ATR unavailable')} below {float(signal.get('atr_min_points', 53.0)):.0f} pts; waiting"
+        signal["reason"] = f"{signal.get('atr_reason', 'ATR unavailable')}; waiting"
         signal["atr_gate"] = "blocked"
     else:
         signal["atr_gate"] = "open"
@@ -2841,6 +3151,15 @@ def initial_stop_floor(symbol: str) -> float:
 
 def sl_tp(side: str, entry: float, symbol: str | None = None, tick: dict[str, Any] | None = None) -> tuple[float, float]:
     symbol = selected_symbol_or_default(symbol)
+    if str(config.get("strategy_mode", "")).lower() == "liquidity_sweep":
+        sl_distance = max(0.0, float(config.get("liquidity_sl_distance", 120.0) or 0.0))
+        tp_distance = max(0.0, float(config.get("liquidity_tp_distance", 450.0) or 0.0))
+        sl, tp = (entry - sl_distance, entry + tp_distance) if side.upper() == "BUY" else (entry + sl_distance, entry - tp_distance)
+        if tick:
+            floor = initial_stop_floor(symbol)
+            bid, ask = float(tick.get("bid") or entry), float(tick.get("ask") or entry)
+            sl, tp = (min(sl, bid - floor), max(tp, ask + floor)) if side.upper() == "BUY" else (max(sl, ask + floor), min(tp, bid - floor))
+        return round_symbol_price(symbol, sl), round_symbol_price(symbol, tp)
     if str(config.get("strategy_mode", "")).lower() == "codex":
         sl_points = max(0.0, float(config.get("codex_sl_points", 90.0) or 90.0))
         min_sl = max(0.0, float(config.get("codex_min_sl_points", 35.0) or 35.0))
@@ -2918,6 +3237,8 @@ def current_strategy_mode() -> str:
 
 def trailing_enabled() -> bool:
     try:
+        if current_strategy_mode() == "liquidity_sweep":
+            return float(config.get("liquidity_trailing_distance", 0.0) or 0.0) > 0
         if current_strategy_mode() == "sma50":
             return float(config.get("sma_trailing_points", 0.0) or 0.0) > 0
         return (
@@ -2958,7 +3279,9 @@ def trailing_is_armed(symbol: str, side: str, entry_price: float, current_price:
     point = float(getattr(symbol_info, "point", 0.0) or 0.0)
     if point <= 0:
         point = 0.01
-    if current_strategy_mode() == "sma50":
+    if current_strategy_mode() == "liquidity_sweep":
+        activation_distance = max(0.0, float(config.get("liquidity_trailing_activation", 0.0) or 0.0))
+    elif current_strategy_mode() == "sma50":
         point_size = max(0.00000001, float(config.get("sma_point_size", 1.0) or 1.0))
         activation_distance = float(config.get("sma_trailing_points", 0.0) or 0.0) * point_size
     elif trailing_percent_mode():
@@ -2996,6 +3319,17 @@ def trailing_price_target(
         point = 0.01
     floor_distance = trailing_stop_floor(symbol)
     min_market_distance = floor_distance * 1.5
+    if current_strategy_mode() == "liquidity_sweep":
+        distance = max(point, float(config.get("liquidity_trailing_distance", 0.0) or 0.0))
+        if side.upper() == "BUY":
+            target = reference_price - distance
+            if current_price is not None:
+                target = min(target, current_price - min_market_distance)
+        else:
+            target = reference_price + distance
+            if current_price is not None:
+                target = max(target, current_price + min_market_distance)
+        return round_symbol_price(symbol, target)
     if current_strategy_mode() == "sma50":
         point_size = max(0.00000001, float(config.get("sma_point_size", 1.0) or 1.0))
         distance = max(point, float(config.get("sma_trailing_points", 0.0) or 0.0) * point_size)
@@ -3100,7 +3434,13 @@ def signal_trade_context(signal: dict[str, Any] | None) -> dict[str, Any]:
         ("atr_price", "atr_price"),
         ("atr_period", "atr_period"),
         ("atr_min_points", "atr_min_points"),
+        ("atr_max_points", "atr_max_points"),
         ("signal_reason", "signal_reason"),
+        ("signal_source", "signal_source"),
+        ("sma_rsi_value", "sma_rsi_value"),
+        ("sma_rsi_previous", "sma_rsi_previous"),
+        ("sma_rsi_oversold", "sma_rsi_oversold"),
+        ("sma_rsi_overbought", "sma_rsi_overbought"),
     ):
         value = signal.get(source_key)
         if value is not None:
@@ -3123,6 +3463,7 @@ def current_atr_trade_context(symbol: str | None) -> dict[str, Any]:
 
 
 def paper_enter(side: str, tick: dict[str, Any], symbol: str | None = None, signal: dict[str, Any] | None = None) -> dict[str, Any]:
+    enforce_daily_stop_loss_limit()
     symbol = selected_symbol_or_default(symbol)
     entry = tick["ask"] if side == "BUY" else tick["bid"]
     sl, tp = sl_tp(side, entry, symbol, tick)
@@ -3229,6 +3570,7 @@ def paper_exit_now(symbol: str, tick: dict[str, Any] | None = None) -> dict[str,
 
 
 def live_enter(side: str, tick: dict[str, Any], symbol: str | None = None, signal: dict[str, Any] | None = None) -> dict[str, Any]:
+    enforce_daily_stop_loss_limit()
     symbol = selected_symbol_or_default(symbol)
     if not config.get("allow_live_trading"):
         raise RuntimeError("Live trading blocked: set allow_live_trading=true in data/config.json")
@@ -4819,6 +5161,7 @@ def refresh_once(auto_trade: bool = False) -> dict[str, Any]:
 
 def build_view_state(view_symbol: str) -> dict[str, Any]:
     symbol = normalize_market_symbol(view_symbol)
+    server_time_ist = india_now().isoformat(timespec="seconds")
     dashboard_atr = refresh_dashboard_atr()
     markets = bot_state.get("markets", {}) or {}
     if symbol == "BOTH":
@@ -4826,6 +5169,7 @@ def build_view_state(view_symbol: str) -> dict[str, Any]:
         combined["view_symbol"] = "BOTH"
         combined["symbol"] = "BOTH"
         combined["dashboard_atr"] = dashboard_atr
+        combined["server_time_ist"] = server_time_ist
         combined["markets"] = {
             sym: (markets.get(sym) or preview_market_symbol(sym))
             for sym in MARKET_SYMBOLS
@@ -4844,6 +5188,7 @@ def build_view_state(view_symbol: str) -> dict[str, Any]:
     combined["paper_position"] = market.get("paper_position")
     combined["paper_pnl"] = market.get("paper_pnl", 0.0)
     combined["dashboard_atr"] = dashboard_atr
+    combined["server_time_ist"] = server_time_ist
     return combined
 
 
@@ -4855,7 +5200,51 @@ def maybe_trade(signal: dict[str, Any], tick: dict[str, Any], positions: list[di
     desired = signal.get("combined")
     if desired not in ("buy", "sell"):
         return
+    is_liquidity = str(signal.get("strategy") or config.get("strategy_mode") or "").lower() == "liquidity_sweep"
+    if is_liquidity:
+        allowed, time_reason = liquidity_sweep_strategy.time_filter_status(dt.datetime.now(dt.timezone.utc), config)
+        if not allowed:
+            signal["raw_combined"] = desired
+            signal["combined"] = "neutral"
+            signal["trade_gate"] = "blocked"
+            signal["trade_blocked_message"] = f"Signal detected but trade blocked: {time_reason}; no order was sent."
+            signal["reason"] = f"{signal.get('signal_reason') or signal.get('reason')}. {signal['trade_blocked_message']}"
+            signal["signal_reason"] = signal["reason"]
+            return
+    daily_loss = daily_stop_loss_status()
+    if daily_loss["blocked"]:
+        reason = (
+            f"Daily stop-loss limit reached: ${daily_loss['loss_usd']:.2f} / "
+            f"${daily_loss['limit_usd']:.2f}; trading resumes at 12:00 AM IST"
+        )
+        signal["raw_combined"] = desired
+        signal["combined"] = "neutral"
+        signal["trade_gate"] = "blocked"
+        signal["trade_blocked_message"] = reason
+        signal["reason"] = reason
+        return
+    signal_key = signal.get("notification_key") if is_liquidity else None
+    with state_lock:
+        consumed = bot_state.setdefault("liquidity_consumed_signal_keys", [])
+        if signal_key and signal_key in consumed:
+            return
+
+    def consume_liquidity_signal() -> None:
+        if not signal_key:
+            return
+        with state_lock:
+            keys = bot_state.setdefault("liquidity_consumed_signal_keys", [])
+            if signal_key not in keys:
+                keys.append(signal_key)
+                del keys[:-200]
+
     side = "BUY" if desired == "buy" else "SELL"
+
+    def annotate_execution(message: str) -> None:
+        reason = str(signal.get("signal_reason") or signal.get("reason") or "Signal confirmed").rstrip(".")
+        signal["signal_reason"] = f"{reason}. Execution: {message}. Daily stop-loss limit was not reached."
+        signal["reason"] = signal["signal_reason"]
+
     if str(signal.get("strategy") or config.get("strategy_mode") or "").lower() == "kattyy" and str(config.get("kattyy_entry_mode", "none")) == "pullback_level":
         desired_lock_side = "LONG" if side == "BUY" else "SHORT"
         with state_lock:
@@ -4877,28 +5266,47 @@ def maybe_trade(signal: dict[str, Any], tick: dict[str, Any], positions: list[di
     hold_until_exit = str(signal.get("strategy") or config.get("strategy_mode") or "").lower() == "kattyy"
     if config.get("mode") == "live":
         if not positions:
+            if is_liquidity:
+                annotate_execution(f"no open position existed; opened {side} {symbol_volume(symbol)} lot")
             live_enter(side, tick, symbol, signal)
+            consume_liquidity_signal()
+            mark_sma_rsi_signal_consumed(signal, symbol)
             return
         if hold_until_exit:
             return
         if len(live_position_sides) == 1 and next(iter(live_position_sides)) == side:
+            consume_liquidity_signal()
             return
+        if is_liquidity:
+            previous_side = next(iter(live_position_sides)) if len(live_position_sides) == 1 else "existing"
+            annotate_execution(f"closed the existing {previous_side} position and opened {side} {symbol_volume(symbol)} lot on the opposite signal")
         close_results = close_live_positions(symbol)
         failed = [result for result in close_results if not result.get("closed")]
         if failed:
             raise RuntimeError(f"Failed to reverse position: {failed}")
         live_enter(side, tick, symbol, signal)
+        consume_liquidity_signal()
+        mark_sma_rsi_signal_consumed(signal, symbol)
     else:
         if not paper_position:
+            if is_liquidity:
+                annotate_execution(f"no open paper position existed; opened {side} {symbol_volume(symbol)} lot")
             paper_enter(side, tick, symbol, signal)
+            consume_liquidity_signal()
+            mark_sma_rsi_signal_consumed(signal, symbol)
             return
         if hold_until_exit:
             return
         if paper_side == side:
+            consume_liquidity_signal()
             return
+        if is_liquidity:
+            annotate_execution(f"closed the existing paper {paper_side} position and opened {side} {symbol_volume(symbol)} lot on the opposite signal")
         if paper_exit_now(symbol, tick) is None:
             raise RuntimeError("Failed to close paper position before reversal")
         paper_enter(side, tick, symbol, signal)
+        consume_liquidity_signal()
+        mark_sma_rsi_signal_consumed(signal, symbol)
 
 
 def bot_loop() -> None:
@@ -5058,6 +5466,7 @@ def api_config():
     config["run_scope"] = normalize_market_symbol(config.get("run_scope") or config.get("symbol") or "BTCUSD")
     config["candle_timeframe"] = normalize_timeframe(config.get("candle_timeframe"), "M1")
     config["sma_timeframe"] = normalize_timeframe(config.get("sma_timeframe") or config.get("candle_timeframe"), "M1")
+    config["liquidity_timeframe"] = "M3"
     save_config()
     with state_lock:
         bot_state["mode"] = config["mode"]

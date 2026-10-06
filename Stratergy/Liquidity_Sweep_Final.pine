@@ -1,0 +1,2909 @@
+//@version=5
+
+indicator(
+
+     title = "Liquidity Sweep + Support Resistance [Merged]",
+
+     shorttitle = "Liquidity Sweep + S/R",
+
+     overlay = false,
+
+     max_bars_back = 3000,
+
+     max_lines_count = 500,
+
+     max_labels_count = 500,
+
+     max_boxes_count = 200,
+
+     dynamic_requests = true)
+
+//=====================================================================
+
+// INPUTS
+
+//=====================================================================
+
+//=====================================================================
+
+// SUPPORT / RESISTANCE BREAK SETTINGS
+
+//=====================================================================
+
+groupBreak = "Support / Resistance Breaks"
+
+showBreaks = input.bool(
+
+     true,
+
+     "Show Breaks",
+
+     group = groupBreak)
+
+leftBars = input.int(
+
+     15,
+
+     "Left Bars",
+
+     minval = 1,
+
+     maxval = 100,
+
+     group = groupBreak)
+
+rightBars = input.int(
+
+     15,
+
+     "Right Bars",
+
+     minval = 1,
+
+     maxval = 100,
+
+     group = groupBreak)
+
+volumeThresh = input.float(
+
+     20,
+
+     "Volume Threshold",
+
+     minval = 0,
+
+     group = groupBreak)
+
+showBullWick = input.bool(
+
+     true,
+
+     "Show Bull Wick",
+
+     group = groupBreak)
+
+showBearWick = input.bool(
+
+     true,
+
+     "Show Bear Wick",
+
+     group = groupBreak)
+
+showSRLines = input.bool(
+
+     true,
+
+     "Show Pivot S/R Lines",
+
+     group = groupBreak)
+
+//=====================================================================
+
+// SUPPORT / RESISTANCE BOX SETTINGS
+
+//=====================================================================
+
+groupSRBox = "Support / Resistance Boxes"
+
+showSRBoxes = input.bool(
+
+     true,
+
+     "Show Support / Resistance Boxes",
+
+     group = groupSRBox)
+
+srBoxATRLength = input.int(
+
+     14,
+
+     "Box ATR Length",
+
+     minval = 1,
+
+     maxval = 100,
+
+     group = groupSRBox)
+
+srBoxATRMultiplier = input.float(
+
+     0.15,
+
+     "Box Width ATR Multiplier",
+
+     minval = 0.01,
+
+     maxval = 2.0,
+
+     step = 0.01,
+
+     group = groupSRBox)
+
+srBoxExtend = input.int(
+
+     100,
+
+     "Box Extend Bars",
+
+     minval = 1,
+
+     maxval = 500,
+
+     group = groupSRBox)
+
+srResistanceColor = input.color(
+
+     color.red,
+
+     "Resistance Box Color",
+
+     group = groupSRBox)
+
+srSupportColor = input.color(
+
+     color.green,
+
+     "Support Box Color",
+
+     group = groupSRBox)
+
+srBoxTransparency = input.int(
+
+     88,
+
+     "Box Transparency",
+
+     minval = 0,
+
+     maxval = 100,
+
+     group = groupSRBox)
+
+srBoxBorderTransparency = input.int(
+
+     20,
+
+     "Box Border Transparency",
+
+     minval = 0,
+
+     maxval = 100,
+
+     group = groupSRBox)
+
+//=====================================================================
+
+// TIME RESTRICTIONS
+
+//=====================================================================
+
+groupTime = "Signal Time Restrictions"
+
+useTimeRestrictions = input.bool(
+
+     true,
+
+     "Enable Time Restrictions",
+
+     group = groupTime,
+
+     tooltip = "Blocks BS, SS, BUY and SELL signals during selected periods.")
+
+signalTimezone = input.string(
+
+     "Asia/Kolkata",
+
+     "Time Zone",
+
+     options = [
+
+         "Asia/Kolkata",
+
+         "Etc/UTC",
+
+         "Exchange",
+
+         "America/New_York",
+
+         "Europe/London",
+
+         "Asia/Dubai",
+
+         "Asia/Singapore",
+
+         "Asia/Tokyo"
+
+     ],
+
+     group = groupTime)
+
+//=====================================================================
+
+// RESTRICTION 1
+
+//=====================================================================
+
+restriction1Enabled = input.bool(
+
+     true,
+
+     "Restriction 1 ON",
+
+     group = groupTime)
+
+restriction1 = input.session(
+
+     "0000-0400",
+
+     "Restriction 1 Time",
+
+     group = groupTime)
+
+//=====================================================================
+
+// RESTRICTION 2
+
+//=====================================================================
+
+restriction2Enabled = input.bool(
+
+     true,
+
+     "Restriction 2 ON",
+
+     group = groupTime)
+
+restriction2 = input.session(
+
+     "1000-1100",
+
+     "Restriction 2 Time",
+
+     group = groupTime)
+
+//=====================================================================
+
+// RESTRICTION 3
+
+//=====================================================================
+
+restriction3Enabled = input.bool(
+
+     true,
+
+     "Restriction 3 ON",
+
+     group = groupTime)
+
+restriction3 = input.session(
+
+     "1700-1800",
+
+     "Restriction 3 Time",
+
+     group = groupTime)
+
+//=====================================================================
+
+// RESTRICTION 4
+
+//=====================================================================
+
+restriction4Enabled = input.bool(
+
+     false,
+
+     "Restriction 4 ON",
+
+     group = groupTime)
+
+restriction4 = input.session(
+
+     "1800-1900",
+
+     "Restriction 4 Time",
+
+     group = groupTime)
+
+//=====================================================================
+
+// RESTRICTION 5
+
+//=====================================================================
+
+restriction5Enabled = input.bool(
+
+     false,
+
+     "Restriction 5 ON",
+
+     group = groupTime)
+
+restriction5 = input.session(
+
+     "1900-2000",
+
+     "Restriction 5 Time",
+
+     group = groupTime)
+
+//=====================================================================
+
+// TIME RESTRICTION ENGINE
+
+//=====================================================================
+
+string activeTimezone =
+
+     signalTimezone == "Exchange"
+
+     ? syminfo.timezone
+
+     : signalTimezone
+
+bool inRestriction1 =
+
+     restriction1Enabled and
+
+     not na(time(timeframe.period, restriction1, activeTimezone))
+
+bool inRestriction2 =
+
+     restriction2Enabled and
+
+     not na(time(timeframe.period, restriction2, activeTimezone))
+
+bool inRestriction3 =
+
+     restriction3Enabled and
+
+     not na(time(timeframe.period, restriction3, activeTimezone))
+
+bool inRestriction4 =
+
+     restriction4Enabled and
+
+     not na(time(timeframe.period, restriction4, activeTimezone))
+
+bool inRestriction5 =
+
+     restriction5Enabled and
+
+     not na(time(timeframe.period, restriction5, activeTimezone))
+
+bool restrictedTime =
+
+     useTimeRestrictions and
+
+     (
+
+         inRestriction1 or
+
+         inRestriction2 or
+
+         inRestriction3 or
+
+         inRestriction4 or
+
+         inRestriction5
+
+     )
+
+bool signalTimeAllowed = not restrictedTime
+
+//=====================================================================
+
+// OPTIONAL RESTRICTED TIME BACKGROUND
+
+//=====================================================================
+
+showRestrictedBackground = input.bool(
+
+     false,
+
+     "Highlight Restricted Time",
+
+     group = groupTime)
+
+bgcolor(
+
+     showRestrictedBackground and restrictedTime
+
+     ? color.new(color.red, 92)
+
+     : na,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// LIQUIDITY SWEEP SETTINGS
+
+//=====================================================================
+
+groupSweep = "Liquidity Sweep + Confirmation"
+
+showSweeps = input.bool(
+
+     true,
+
+     "Show Liquidity Sweeps",
+
+     group = groupSweep)
+
+sweepLookback = input.int(
+
+     15,
+
+     "Liquidity Pivot Left",
+
+     minval = 1,
+
+     maxval = 100,
+
+     group = groupSweep)
+
+sweepRight = input.int(
+
+     6,
+
+     "Liquidity Pivot Right",
+
+     minval = 1,
+
+     maxval = 20,
+
+     group = groupSweep)
+
+//---------------------------------------------------------------------
+
+// PIP SETTINGS
+
+//---------------------------------------------------------------------
+
+pipSize = input.float(
+
+     0.01,
+
+     "Pip Size",
+
+     minval = 0.00000001,
+
+     step = 0.01,
+
+     tooltip = "Set the price value of 1 pip. Example: XAUUSD = 0.01, Forex EURUSD = 0.0001.",
+
+     group = groupSweep)
+
+breakPips = input.float(
+
+     0.1,
+
+     "Minimum Break Distance (Pips)",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     tooltip = "Price must penetrate the liquidity level by at least this many pips before BS/SS is created.",
+
+     group = groupSweep)
+
+breakDistance = pipSize * breakPips
+
+//---------------------------------------------------------------------
+
+// CONFIRMATION SETTINGS
+
+//---------------------------------------------------------------------
+
+requireCloseBack = input.bool(
+
+     true,
+
+     "Require Close Back Inside",
+
+     tooltip = "BS requires close above support. SS requires close below resistance.",
+
+     group = groupSweep)
+
+useVolumeSweep = input.bool(
+
+     false,
+
+     "Require Volume Confirmation",
+
+     group = groupSweep)
+
+sweepVolumeThreshold = input.float(
+
+     20,
+
+     "Sweep Volume Threshold",
+
+     minval = 0,
+
+     group = groupSweep)
+
+showSweepLevel = input.bool(
+
+     true,
+
+     "Extend Swept Level",
+
+     group = groupSweep)
+
+showSweepLabels = input.bool(
+
+     true,
+
+     "Show BS / SS",
+
+     group = groupSweep)
+
+//---------------------------------------------------------------------
+
+// BUY / SELL CONFIRMATION
+
+//---------------------------------------------------------------------
+
+showBuySell = input.bool(
+
+     true,
+
+     "Show BUY / SELL",
+
+     group = groupSweep)
+
+buyAboveBSHigh = input.bool(
+
+     true,
+
+     "BUY: Close Above BS Candle High",
+
+     tooltip = "The candle immediately after BS must close above the BS candle high.",
+
+     group = groupSweep)
+
+sellBelowSSLow = input.bool(
+
+     true,
+
+     "SELL: Close Below SS Candle Low",
+
+     tooltip = "The candle immediately after SS must close below the SS candle low.",
+
+     group = groupSweep)
+
+//=====================================================================
+
+// CLASSIFICATION SETTINGS
+
+//=====================================================================
+
+groupClass = "S/R Classification"
+
+showClassification = input.bool(
+
+     true,
+
+     "Show Classification Levels",
+
+     group = groupClass)
+
+fade = input.int(
+
+     5,
+
+     "Fade After X Breaks",
+
+     minval = 1,
+
+     maxval = 20,
+
+     group = groupClass)
+
+classificationLineWidth = input.int(
+
+     1,
+
+     "Classification Line Width",
+
+     minval = 1,
+
+     maxval = 4,
+
+     group = groupClass)
+
+supportColor = input.color(
+
+     color.lime,
+
+     "Support Color",
+
+     group = groupClass)
+
+resistanceColor = input.color(
+
+     color.red,
+
+     "Resistance Color",
+
+     group = groupClass)
+
+//=====================================================================
+
+// SWING SETTINGS
+
+//=====================================================================
+
+groupSwing = "Swing Settings"
+
+showSwings = input.bool(
+
+     false,
+
+     "Show Swing Points",
+
+     group = groupSwing)
+
+swingLeft = input.int(
+
+     10,
+
+     "Swing Left",
+
+     minval = 1,
+
+     maxval = 50,
+
+     group = groupSwing)
+
+swingRight = input.int(
+
+     1,
+
+     "Swing Right",
+
+     minval = 1,
+
+     maxval = 20,
+
+     group = groupSwing)
+
+//=====================================================================
+
+// LEVEL SETTINGS
+
+//=====================================================================
+
+group1 = "S/R Level 1"
+
+group2 = "S/R Level 2"
+
+group3 = "S/R Level 3"
+
+group4 = "S/R Level 4"
+
+group5 = "S/R Level 5"
+
+group6 = "S/R Level 6"
+
+group7 = "S/R Level 7"
+
+group8 = "S/R Level 8"
+
+group9 = "S/R Level 9"
+
+//=====================================================================
+
+// LEVEL 1
+
+//=====================================================================
+
+src1 = input.string(
+
+     "SMA",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group1)
+
+len1 = input.int(
+
+     50,
+
+     "Length",
+
+     minval = 1,
+
+     group = group1)
+
+mult1 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group1)
+
+tf1 = input.timeframe(
+
+     "D",
+
+     "Timeframe",
+
+     group = group1)
+
+//=====================================================================
+
+// LEVEL 2
+
+//=====================================================================
+
+src2 = input.string(
+
+     "SMA",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group2)
+
+len2 = input.int(
+
+     100,
+
+     "Length",
+
+     minval = 1,
+
+     group = group2)
+
+mult2 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group2)
+
+tf2 = input.timeframe(
+
+     "D",
+
+     "Timeframe",
+
+     group = group2)
+
+//=====================================================================
+
+// LEVEL 3
+
+//=====================================================================
+
+src3 = input.string(
+
+     "SMA",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group3)
+
+len3 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group3)
+
+mult3 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group3)
+
+tf3 = input.timeframe(
+
+     "W",
+
+     "Timeframe",
+
+     group = group3)
+
+//=====================================================================
+
+// LEVEL 4
+
+//=====================================================================
+
+src4 = input.string(
+
+     "Previous High",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group4)
+
+len4 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group4)
+
+mult4 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group4)
+
+tf4 = input.timeframe(
+
+     "W",
+
+     "Timeframe",
+
+     group = group4)
+
+//=====================================================================
+
+// LEVEL 5
+
+//=====================================================================
+
+src5 = input.string(
+
+     "Previous Low",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group5)
+
+len5 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group5)
+
+mult5 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group5)
+
+tf5 = input.timeframe(
+
+     "W",
+
+     "Timeframe",
+
+     group = group5)
+
+//=====================================================================
+
+// LEVEL 6
+
+//=====================================================================
+
+src6 = input.string(
+
+     "Upper",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group6)
+
+len6 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group6)
+
+mult6 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group6)
+
+tf6 = input.timeframe(
+
+     "D",
+
+     "Timeframe",
+
+     group = group6)
+
+//=====================================================================
+
+// LEVEL 7
+
+//=====================================================================
+
+src7 = input.string(
+
+     "Lower",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group7)
+
+len7 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group7)
+
+mult7 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group7)
+
+tf7 = input.timeframe(
+
+     "D",
+
+     "Timeframe",
+
+     group = group7)
+
+//=====================================================================
+
+// LEVEL 8
+
+//=====================================================================
+
+src8 = input.string(
+
+     "Swings",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group8)
+
+len8 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group8)
+
+mult8 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group8)
+
+tf8 = input.timeframe(
+
+     "D",
+
+     "Timeframe",
+
+     group = group8)
+
+//=====================================================================
+
+// LEVEL 9
+
+//=====================================================================
+
+src9 = input.string(
+
+     "Fibonacci",
+
+     "Type",
+
+     options = ["NONE", "SMA", "Upper", "Lower", "Previous High", "Previous Low", "Swings", "Fibonacci"],
+
+     group = group9)
+
+len9 = input.int(
+
+     20,
+
+     "Length",
+
+     minval = 1,
+
+     group = group9)
+
+mult9 = input.float(
+
+     2.0,
+
+     "Multiplier",
+
+     minval = 0.1,
+
+     step = 0.1,
+
+     group = group9)
+
+tf9 = input.timeframe(
+
+     "W",
+
+     "Timeframe",
+
+     group = group9)
+
+//=====================================================================
+
+// SELECTED DISPLAY LEVELS
+
+//=====================================================================
+
+groupDisplay = "Selected S/R Values"
+
+showValue1 = input.bool(false, "A", inline = "A", group = groupDisplay)
+
+choice1 = input.int(1, "", minval = 1, maxval = 9, inline = "A", group = groupDisplay)
+
+showValue2 = input.bool(false, "B", inline = "B", group = groupDisplay)
+
+choice2 = input.int(3, "", minval = 1, maxval = 9, inline = "B", group = groupDisplay)
+
+showValue3 = input.bool(false, "C", inline = "C", group = groupDisplay)
+
+choice3 = input.int(5, "", minval = 1, maxval = 9, inline = "C", group = groupDisplay)
+
+showValue4 = input.bool(false, "D", inline = "D", group = groupDisplay)
+
+choice4 = input.int(7, "", minval = 1, maxval = 9, inline = "D", group = groupDisplay)
+
+showValue5 = input.bool(false, "E", inline = "E", group = groupDisplay)
+
+choice5 = input.int(9, "", minval = 1, maxval = 9, inline = "E", group = groupDisplay)
+
+//=====================================================================
+
+// VOLUME
+
+//=====================================================================
+
+volumeShort = ta.ema(volume, 5)
+
+volumeLong = ta.ema(volume, 10)
+
+volumeOsc = volumeLong != 0 ?
+
+     100 * (volumeShort - volumeLong) / volumeLong :
+
+     0
+
+volumeConfirmed = volumeOsc > volumeThresh
+
+sweepVolumeConfirmed = volumeOsc > sweepVolumeThreshold
+
+//=====================================================================
+
+// ORIGINAL PIVOT SUPPORT / RESISTANCE
+
+//=====================================================================
+
+pivotHighRaw = ta.pivothigh(
+
+     high,
+
+     leftBars,
+
+     rightBars)
+
+pivotLowRaw = ta.pivotlow(
+
+     low,
+
+     leftBars,
+
+     rightBars)
+
+var float pivotHigh = na
+
+var float pivotLow = na
+
+if not na(pivotHighRaw)
+
+    pivotHigh := pivotHighRaw
+
+if not na(pivotLowRaw)
+
+    pivotLow := pivotLowRaw
+
+//=====================================================================
+
+// ORIGINAL S/R LINES
+
+//=====================================================================
+
+plot(
+
+     showSRLines ? pivotHigh : na,
+
+     title = "Pivot Resistance",
+
+     color = color.red,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+plot(
+
+     showSRLines ? pivotLow : na,
+
+     title = "Pivot Support",
+
+     color = color.blue,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// SUPPORT / RESISTANCE BOXES
+
+//
+
+// These are VISUAL ONLY.
+
+// They do NOT replace or modify your original pivot logic.
+
+//
+
+// Resistance = pivotHigh +/- ATR zone
+
+// Support    = pivotLow  +/- ATR zone
+
+//=====================================================================
+
+float srATR = ta.atr(srBoxATRLength)
+
+float srZoneSize = srATR * srBoxATRMultiplier
+
+var box resistanceBox = na
+
+var box supportBox = na
+
+//=====================================================================
+
+// CREATE NEW RESISTANCE BOX
+
+//=====================================================================
+
+if not na(pivotHighRaw) and showSRBoxes
+
+    if not na(resistanceBox)
+
+        box.delete(resistanceBox)
+
+    float resistanceTop = pivotHighRaw + srZoneSize
+
+    float resistanceBottom = pivotHighRaw - srZoneSize
+
+    resistanceBox := box.new(
+
+         left = bar_index - rightBars,
+
+         top = resistanceTop,
+
+         right = bar_index + srBoxExtend,
+
+         bottom = resistanceBottom,
+
+         bgcolor = color.new(
+
+             srResistanceColor,
+
+             srBoxTransparency),
+
+         border_color = color.new(
+
+             srResistanceColor,
+
+             srBoxBorderTransparency),
+
+         border_width = 1,
+
+         force_overlay = true)
+
+//=====================================================================
+
+// CREATE NEW SUPPORT BOX
+
+//=====================================================================
+
+if not na(pivotLowRaw) and showSRBoxes
+
+    if not na(supportBox)
+
+        box.delete(supportBox)
+
+    float supportTop = pivotLowRaw + srZoneSize
+
+    float supportBottom = pivotLowRaw - srZoneSize
+
+    supportBox := box.new(
+
+         left = bar_index - rightBars,
+
+         top = supportTop,
+
+         right = bar_index + srBoxExtend,
+
+         bottom = supportBottom,
+
+         bgcolor = color.new(
+
+             srSupportColor,
+
+             srBoxTransparency),
+
+         border_color = color.new(
+
+             srSupportColor,
+
+             srBoxBorderTransparency),
+
+         border_width = 1,
+
+         force_overlay = true)
+
+//=====================================================================
+
+// EXTEND ACTIVE BOXES
+
+//=====================================================================
+
+if showSRBoxes
+
+    if not na(resistanceBox)
+
+        box.set_right(
+
+             resistanceBox,
+
+             bar_index + srBoxExtend)
+
+    if not na(supportBox)
+
+        box.set_right(
+
+             supportBox,
+
+             bar_index + srBoxExtend)
+
+//=====================================================================
+
+// DELETE BOXES WHEN DISABLED
+
+//=====================================================================
+
+if not showSRBoxes
+
+    if not na(resistanceBox)
+
+        box.delete(resistanceBox)
+
+        resistanceBox := na
+
+    if not na(supportBox)
+
+        box.delete(supportBox)
+
+        supportBox := na
+
+//=====================================================================
+
+// ORIGINAL BREAK DETECTION
+
+//=====================================================================
+
+bearBreak =
+
+     showBreaks and
+
+     not na(pivotLow) and
+
+     ta.crossunder(close, pivotLow) and
+
+     not (open - close < high - open) and
+
+     volumeConfirmed
+
+bullBreak =
+
+     showBreaks and
+
+     not na(pivotHigh) and
+
+     ta.crossover(close, pivotHigh) and
+
+     not (open - low > close - open) and
+
+     volumeConfirmed
+
+bullWick =
+
+     showBreaks and
+
+     not na(pivotHigh) and
+
+     ta.crossover(close, pivotHigh) and
+
+     (open - low > close - open)
+
+bearWick =
+
+     showBreaks and
+
+     not na(pivotLow) and
+
+     ta.crossunder(close, pivotLow) and
+
+     (open - close < high - open)
+
+//=====================================================================
+
+// ORIGINAL BREAK LABELS
+
+//=====================================================================
+
+plotshape(
+
+     bullBreak,
+
+     title = "Bullish Break",
+
+     text = "B",
+
+     style = shape.labelup,
+
+     location = location.belowbar,
+
+     color = color.green,
+
+     textcolor = color.white,
+
+     size = size.tiny,
+
+     force_overlay = true)
+
+plotshape(
+
+     bearBreak,
+
+     title = "Bearish Break",
+
+     text = "B",
+
+     style = shape.labeldown,
+
+     location = location.abovebar,
+
+     color = color.red,
+
+     textcolor = color.white,
+
+     size = size.tiny,
+
+     force_overlay = true)
+
+plotshape(
+
+     showBullWick and bullWick,
+
+     title = "Bull Wick",
+
+     text = "Bull Wick",
+
+     style = shape.labelup,
+
+     location = location.belowbar,
+
+     color = color.green,
+
+     textcolor = color.white,
+
+     size = size.tiny,
+
+     force_overlay = true)
+
+plotshape(
+
+     showBearWick and bearWick,
+
+     title = "Bear Wick",
+
+     text = "Bear Wick",
+
+     style = shape.labeldown,
+
+     location = location.abovebar,
+
+     color = color.red,
+
+     textcolor = color.white,
+
+     size = size.tiny,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// LIQUIDITY PIVOTS
+
+//=====================================================================
+
+liquidityHighRaw = ta.pivothigh(
+
+     high,
+
+     sweepLookback,
+
+     sweepRight)
+
+liquidityLowRaw = ta.pivotlow(
+
+     low,
+
+     sweepLookback,
+
+     sweepRight)
+
+var float lastLiquidityHigh = na
+
+var float lastLiquidityLow = na
+
+if not na(liquidityHighRaw)
+
+    lastLiquidityHigh := liquidityHighRaw
+
+if not na(liquidityLowRaw)
+
+    lastLiquidityLow := liquidityLowRaw
+
+//=====================================================================
+
+// SETUP STATE VARIABLES
+
+//=====================================================================
+
+// BUY SIDE STATE
+
+//
+
+// 0 = waiting
+
+// 1 = BS created, waiting for next candle confirmation
+
+var int bullishState = 0
+
+var float bullishLevel = na
+
+var float bullishBSHigh = na
+
+var int bullishBSBar = na
+
+// SELL SIDE STATE
+
+//
+
+// 0 = waiting
+
+// 1 = SS created, waiting for next candle confirmation
+
+var int bearishState = 0
+
+var float bearishLevel = na
+
+var float bearishSSLow = na
+
+var int bearishSSBar = na
+
+//=====================================================================
+
+// INVALIDATE OLD SETUPS WHEN NEW LIQUIDITY LEVEL IS CREATED
+
+//=====================================================================
+
+if not na(liquidityLowRaw)
+
+    if bullishState == 0
+
+        bullishLevel := liquidityLowRaw
+
+if not na(liquidityHighRaw)
+
+    if bearishState == 0
+
+        bearishLevel := liquidityHighRaw
+
+//=====================================================================
+
+// BULLISH LIQUIDITY BREAK
+
+//=====================================================================
+
+bullishPenetration =
+
+     not na(lastLiquidityLow) and
+
+     low <= lastLiquidityLow - breakDistance
+
+bullishCloseBack =
+
+     not requireCloseBack or
+
+     close > lastLiquidityLow
+
+bullishVolumeOK =
+
+     not useVolumeSweep or
+
+     sweepVolumeConfirmed
+
+bullishBreakReady =
+
+     showSweeps and
+
+     bullishState == 0 and
+
+     bullishPenetration and
+
+     bullishCloseBack and
+
+     bullishVolumeOK
+
+//=====================================================================
+
+// BEARISH LIQUIDITY BREAK
+
+//=====================================================================
+
+bearishPenetration =
+
+     not na(lastLiquidityHigh) and
+
+     high >= lastLiquidityHigh + breakDistance
+
+bearishCloseBack =
+
+     not requireCloseBack or
+
+     close < lastLiquidityHigh
+
+bearishVolumeOK =
+
+     not useVolumeSweep or
+
+     sweepVolumeConfirmed
+
+bearishBreakReady =
+
+     showSweeps and
+
+     bearishState == 0 and
+
+     bearishPenetration and
+
+     bearishCloseBack and
+
+     bearishVolumeOK
+
+//=====================================================================
+
+// CREATE BULLISH BS
+
+//
+
+// TIME RESTRICTION IS APPLIED HERE.
+
+//
+
+// If restricted:
+
+//     NO BS
+
+//     NO BUY setup is created
+
+//
+
+// If allowed:
+
+//     BS is created normally.
+
+//=====================================================================
+
+newBS = false
+
+if bullishBreakReady and signalTimeAllowed
+
+    newBS := true
+
+    bullishState := 1
+
+    bullishLevel := lastLiquidityLow
+
+    bullishBSHigh := high
+
+    bullishBSBar := bar_index
+
+//=====================================================================
+
+// CREATE BEARISH SS
+
+//
+
+// TIME RESTRICTION IS APPLIED HERE.
+
+//=====================================================================
+
+newSS = false
+
+if bearishBreakReady and signalTimeAllowed
+
+    newSS := true
+
+    bearishState := 1
+
+    bearishLevel := lastLiquidityHigh
+
+    bearishSSLow := low
+
+    bearishSSBar := bar_index
+
+//=====================================================================
+
+//=====================================================================
+
+//=====================================================================
+
+// BUY CONFIRMATION
+
+//=====================================================================
+
+buySignal =
+
+     showBuySell and
+
+     bullishState <= 5 and
+
+     not na(bullishBSBar) and
+
+     bar_index == bullishBSBar + 1 and
+
+     barstate.isconfirmed and
+
+     signalTimeAllowed and
+
+     (
+
+         not buyAboveBSHigh or
+
+         close > bullishBSHigh
+
+     )
+
+//=====================================================================
+
+// SELL CONFIRMATION
+
+//=====================================================================
+
+sellSignal =
+
+     showBuySell and
+
+     bearishState <= 5 and
+
+     not na(bearishSSBar) and
+
+     bar_index == bearishSSBar + 1 and
+
+     barstate.isconfirmed and
+
+     signalTimeAllowed and
+
+     (
+
+         not sellBelowSSLow or
+
+         close < bearishSSLow
+
+     )
+
+//=====================================================================
+
+//=====================================================================
+// RSI SIGNAL VISIBILITY FILTER
+//
+// This section ONLY controls whether BS/SS/BUY/SELL are displayed.
+// The original signal-generation logic remains unchanged.
+//
+// RSI >= 69  -> SELL mode: show SS + SELL, hide BS + BUY
+// RSI <= 30  -> BUY mode:  show BS + BUY, hide SS + SELL
+// Between 30 and 69, the last mode remains active.
+//=====================================================================
+
+groupRSIVisibility = "RSI Signal Visibility"
+enableRSIVisibility = input.bool(false, "Enable RSI Signal Visibility", group = groupRSIVisibility)
+
+rsiVisibilityLength = input.int(14, "RSI Period", minval = 1, group = groupRSIVisibility)
+rsiSellThreshold = input.float(69.0, "SELL Mode RSI Threshold", minval = 0.0, maxval = 100.0, step = 0.1, group = groupRSIVisibility)
+rsiBuyThreshold = input.float(30.0, "BUY Mode RSI Threshold", minval = 0.0, maxval = 100.0, step = 0.1, group = groupRSIVisibility)
+
+rsiVisibility = ta.rsi(close, rsiVisibilityLength)
+
+// 0 = no mode established yet
+// 1 = BUY mode
+// -1 = SELL mode
+var int rsiSignalMode = 0
+
+// The latest threshold touch establishes the active visibility mode.
+if rsiVisibility >= rsiSellThreshold
+    rsiSignalMode := -1
+else if rsiVisibility <= rsiBuyThreshold
+    rsiSignalMode := 1
+
+// Visibility filters only. Original signal conditions are untouched.
+showBS_RSI = showSweepLabels and newBS and (not enableRSIVisibility or rsiSignalMode == 1)
+showSS_RSI = showSweepLabels and newSS and (not enableRSIVisibility or rsiSignalMode == -1)
+showBUY_RSI = buySignal and (not enableRSIVisibility or rsiSignalMode == 1)
+showSELL_RSI = sellSignal and (not enableRSIVisibility or rsiSignalMode == -1)
+
+//=====================================================================
+// SIGNAL LABELS — VISIBILITY FILTERED ONLY
+//=====================================================================
+
+plotshape(
+
+     showBS_RSI,
+
+     title = "BS - Bullish Liquidity Sweep",
+
+     text = "BS",
+
+     style = shape.labelup,
+
+     location = location.belowbar,
+
+     color = color.lime,
+
+     textcolor = color.black,
+
+     size = size.small,
+
+     force_overlay = true)
+
+plotshape(
+
+     showSS_RSI,
+
+     title = "SS - Bearish Liquidity Sweep",
+
+     text = "SS",
+
+     style = shape.labeldown,
+
+     location = location.abovebar,
+
+     color = color.red,
+
+     textcolor = color.white,
+
+     size = size.small,
+
+     force_overlay = true)
+
+plotshape(
+
+     showBUY_RSI,
+
+     title = "BUY Confirmation",
+
+     text = "BUY",
+
+     style = shape.labelup,
+
+     location = location.belowbar,
+
+     color = color.green,
+
+     textcolor = color.white,
+
+     size = size.normal,
+
+     force_overlay = true)
+
+plotshape(
+
+     showSELL_RSI,
+
+     title = "SELL Confirmation",
+
+     text = "SELL",
+
+     style = shape.labeldown,
+
+     location = location.abovebar,
+
+     color = color.red,
+
+     textcolor = color.white,
+
+     size = size.normal,
+
+     force_overlay = true)
+
+
+//=====================================================================
+
+//=====================================================================
+
+// RESET BULLISH STATE
+
+//=====================================================================
+
+if bullishState == 1 and bar_index >= bullishBSBar + 1
+
+    bullishState := 0
+
+    bullishBSBar := na
+
+    bullishBSHigh := na
+
+    bullishLevel := na
+
+//=====================================================================
+
+// RESET BEARISH STATE
+
+//=====================================================================
+
+if bearishState == 1 and bar_index >= bearishSSBar + 1
+
+    bearishState := 0
+
+    bearishSSBar := na
+
+    bearishSSLow := na
+
+    bearishLevel := na
+
+//=====================================================================
+
+// SWEEP LEVEL LINES
+
+//=====================================================================
+
+var line bullishSweepLine = na
+
+var line bearishSweepLine = na
+
+if newBS and showSweepLevel
+
+    if not na(bullishSweepLine)
+
+        line.delete(bullishSweepLine)
+
+    bullishSweepLine := line.new(
+
+         x1 = bar_index,
+
+         y1 = lastLiquidityLow,
+
+         x2 = bar_index + 1,
+
+         y2 = lastLiquidityLow,
+
+         extend = extend.right,
+
+         color = color.lime,
+
+         style = line.style_dashed,
+
+         width = 1,
+
+         force_overlay = true)
+
+if newSS and showSweepLevel
+
+    if not na(bearishSweepLine)
+
+        line.delete(bearishSweepLine)
+
+    bearishSweepLine := line.new(
+
+         x1 = bar_index,
+
+         y1 = lastLiquidityHigh,
+
+         x2 = bar_index + 1,
+
+         y2 = lastLiquidityHigh,
+
+         extend = extend.right,
+
+         color = color.red,
+
+         style = line.style_dashed,
+
+         width = 1,
+
+         force_overlay = true)
+
+//=====================================================================
+
+// SWING HIGH / LOW
+
+//=====================================================================
+
+swingHigh = ta.pivothigh(
+
+     high,
+
+     swingLeft,
+
+     swingRight)
+
+swingLow = ta.pivotlow(
+
+     low,
+
+     swingLeft,
+
+     swingRight)
+
+plotshape(
+
+     showSwings and not na(swingHigh),
+
+     title = "Swing High",
+
+     style = shape.triangledown,
+
+     location = location.abovebar,
+
+     color = color.red,
+
+     size = size.tiny,
+
+     offset = -swingRight,
+
+     force_overlay = true)
+
+plotshape(
+
+     showSwings and not na(swingLow),
+
+     title = "Swing Low",
+
+     style = shape.triangleup,
+
+     location = location.belowbar,
+
+     color = color.lime,
+
+     size = size.tiny,
+
+     offset = -swingRight,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// FUNCTION: GET CLASSIFICATION LEVEL
+
+//=====================================================================
+
+getLevel(
+
+     string sourceType,
+
+     int length,
+
+     float multiplier,
+
+     string timeframeValue) =>
+
+    float result = na
+
+    if sourceType == "NONE"
+
+        result := na
+
+    else if sourceType == "SMA"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             ta.sma(close, length),
+
+             lookahead = barmerge.lookahead_off)
+
+    else if sourceType == "Upper"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             ta.sma(close, length) +
+
+             ta.stdev(close, length) * multiplier,
+
+             lookahead = barmerge.lookahead_off)
+
+    else if sourceType == "Lower"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             ta.sma(close, length) -
+
+             ta.stdev(close, length) * multiplier,
+
+             lookahead = barmerge.lookahead_off)
+
+    else if sourceType == "Previous High"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             high[1],
+
+             lookahead = barmerge.lookahead_on)
+
+    else if sourceType == "Previous Low"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             low[1],
+
+             lookahead = barmerge.lookahead_on)
+
+    else if sourceType == "Swings"
+
+        result := request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             ta.valuewhen(
+
+                 not na(ta.pivothigh(high, length, 1)),
+
+                 ta.pivothigh(high, length, 1),
+
+                 0),
+
+             lookahead = barmerge.lookahead_off)
+
+    else if sourceType == "Fibonacci"
+
+        prevHigh = request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             high[1],
+
+             lookahead = barmerge.lookahead_on)
+
+        prevLow = request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             low[1],
+
+             lookahead = barmerge.lookahead_on)
+
+        prevClose = request.security(
+
+             syminfo.tickerid,
+
+             timeframeValue,
+
+             close[1],
+
+             lookahead = barmerge.lookahead_on)
+
+        result := (prevHigh + prevLow + prevClose) / 3.0
+
+    result
+
+//=====================================================================
+
+// GET LEVELS
+
+//=====================================================================
+
+level1 = getLevel(src1, len1, mult1, tf1)
+
+level2 = getLevel(src2, len2, mult2, tf2)
+
+level3 = getLevel(src3, len3, mult3, tf3)
+
+level4 = getLevel(src4, len4, mult4, tf4)
+
+level5 = getLevel(src5, len5, mult5, tf5)
+
+level6 = getLevel(src6, len6, mult6, tf6)
+
+level7 = getLevel(src7, len7, mult7, tf7)
+
+level8 = getLevel(src8, len8, mult8, tf8)
+
+level9 = getLevel(src9, len9, mult9, tf9)
+
+//=====================================================================
+
+// CLASSIFICATION BREAK COUNTERS
+
+//=====================================================================
+
+var int breaks1 = 0
+
+var int breaks2 = 0
+
+var int breaks3 = 0
+
+var int breaks4 = 0
+
+var int breaks5 = 0
+
+var int breaks6 = 0
+
+var int breaks7 = 0
+
+var int breaks8 = 0
+
+var int breaks9 = 0
+
+//=====================================================================
+
+// CLASSIFICATION BREAK LOGIC
+
+//=====================================================================
+
+if not na(level1) and not na(level1[1])
+
+    if close > level1 and close[1] <= level1[1]
+
+        breaks1 += 1
+
+    if close < level1 and close[1] >= level1[1]
+
+        breaks1 += 1
+
+if not na(level2) and not na(level2[1])
+
+    if close > level2 and close[1] <= level2[1]
+
+        breaks2 += 1
+
+    if close < level2 and close[1] >= level2[1]
+
+        breaks2 += 1
+
+if not na(level3) and not na(level3[1])
+
+    if close > level3 and close[1] <= level3[1]
+
+        breaks3 += 1
+
+    if close < level3 and close[1] >= level3[1]
+
+        breaks3 += 1
+
+if not na(level4) and not na(level4[1])
+
+    if close > level4 and close[1] <= level4[1]
+
+        breaks4 += 1
+
+    if close < level4 and close[1] >= level4[1]
+
+        breaks4 += 1
+
+if not na(level5) and not na(level5[1])
+
+    if close > level5 and close[1] <= level5[1]
+
+        breaks5 += 1
+
+    if close < level5 and close[1] >= level5[1]
+
+        breaks5 += 1
+
+if not na(level6) and not na(level6[1])
+
+    if close > level6 and close[1] <= level6[1]
+
+        breaks6 += 1
+
+    if close < level6 and close[1] >= level6[1]
+
+        breaks6 += 1
+
+if not na(level7) and not na(level7[1])
+
+    if close > level7 and close[1] <= level7[1]
+
+        breaks7 += 1
+
+    if close < level7 and close[1] >= level7[1]
+
+        breaks7 += 1
+
+if not na(level8) and not na(level8[1])
+
+    if close > level8 and close[1] <= level8[1]
+
+        breaks8 += 1
+
+    if close < level8 and close[1] >= level8[1]
+
+        breaks8 += 1
+
+if not na(level9) and not na(level9[1])
+
+    if close > level9 and close[1] <= level9[1]
+
+        breaks9 += 1
+
+    if close < level9 and close[1] >= level9[1]
+
+        breaks9 += 1
+
+//=====================================================================
+
+// GRADING
+
+//=====================================================================
+
+getGrade(
+
+     float level,
+
+     int breaks) =>
+
+    int grade = 0
+
+    if not na(level)
+
+        grade := math.min(
+
+             100,
+
+             int(math.round((100.0 / fade) * breaks)))
+
+    grade
+
+grade1 = getGrade(level1, breaks1)
+
+grade2 = getGrade(level2, breaks2)
+
+grade3 = getGrade(level3, breaks3)
+
+grade4 = getGrade(level4, breaks4)
+
+grade5 = getGrade(level5, breaks5)
+
+grade6 = getGrade(level6, breaks6)
+
+grade7 = getGrade(level7, breaks7)
+
+grade8 = getGrade(level8, breaks8)
+
+grade9 = getGrade(level9, breaks9)
+
+//=====================================================================
+
+// LEVEL COLOR
+
+//=====================================================================
+
+levelColor(
+
+     float level,
+
+     int grade) =>
+
+    na(level) ?
+
+         color(na) :
+
+         color.new(
+
+             close >= level ?
+
+                 supportColor :
+
+                 resistanceColor,
+
+             grade)
+
+//=====================================================================
+
+// CLASSIFICATION PLOTS
+
+//=====================================================================
+
+plot(
+
+     showClassification and src1 != "NONE" ? level1 : na,
+
+     title = "Classification 1",
+
+     color = levelColor(level1, grade1),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src2 != "NONE" ? level2 : na,
+
+     title = "Classification 2",
+
+     color = levelColor(level2, grade2),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src3 != "NONE" ? level3 : na,
+
+     title = "Classification 3",
+
+     color = levelColor(level3, grade3),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src4 != "NONE" ? level4 : na,
+
+     title = "Classification 4",
+
+     color = levelColor(level4, grade4),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src5 != "NONE" ? level5 : na,
+
+     title = "Classification 5",
+
+     color = levelColor(level5, grade5),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src6 != "NONE" ? level6 : na,
+
+     title = "Classification 6",
+
+     color = levelColor(level6, grade6),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src7 != "NONE" ? level7 : na,
+
+     title = "Classification 7",
+
+     color = levelColor(level7, grade7),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src8 != "NONE" ? level8 : na,
+
+     title = "Classification 8",
+
+     color = levelColor(level8, grade8),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+plot(
+
+     showClassification and src9 != "NONE" ? level9 : na,
+
+     title = "Classification 9",
+
+     color = levelColor(level9, grade9),
+
+     linewidth = classificationLineWidth,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// SELECTED LEVELS
+
+//=====================================================================
+
+getChoice(
+
+     int choice) =>
+
+    float result = na
+
+    if choice == 1
+
+        result := level1
+
+    else if choice == 2
+
+        result := level2
+
+    else if choice == 3
+
+        result := level3
+
+    else if choice == 4
+
+        result := level4
+
+    else if choice == 5
+
+        result := level5
+
+    else if choice == 6
+
+        result := level6
+
+    else if choice == 7
+
+        result := level7
+
+    else if choice == 8
+
+        result := level8
+
+    else if choice == 9
+
+        result := level9
+
+    result
+
+selectedA = getChoice(choice1)
+
+selectedB = getChoice(choice2)
+
+selectedC = getChoice(choice3)
+
+selectedD = getChoice(choice4)
+
+selectedE = getChoice(choice5)
+
+plot(
+
+     showValue1 ? selectedA : na,
+
+     title = "A",
+
+     color = color.blue,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+plot(
+
+     showValue2 ? selectedB : na,
+
+     title = "B",
+
+     color = color.yellow,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+plot(
+
+     showValue3 ? selectedC : na,
+
+     title = "C",
+
+     color = color.purple,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+plot(
+
+     showValue4 ? selectedD : na,
+
+     title = "D",
+
+     color = color.orange,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+plot(
+
+     showValue5 ? selectedE : na,
+
+     title = "E",
+
+     color = color.white,
+
+     linewidth = 2,
+
+     force_overlay = true)
+
+//=====================================================================
+
+// ALERTS
+
+//=====================================================================
+
+//---------------------------------------------------------------------
+
+// ORIGINAL S/R ALERTS
+
+//
+
+// These remain unchanged.
+
+//---------------------------------------------------------------------
+
+alertcondition(
+
+     ta.crossunder(close, pivotLow) and volumeConfirmed,
+
+     title = "Support Broken",
+
+     message = "Support Broken")
+
+alertcondition(
+
+     ta.crossover(close, pivotHigh) and volumeConfirmed,
+
+     title = "Resistance Broken",
+
+     message = "Resistance Broken")
+
+//---------------------------------------------------------------------
+
+// BS
+
+//---------------------------------------------------------------------
+
+alertcondition(
+
+     newBS,
+
+     title = "BS - Liquidity Break",
+
+     message = "BS: Support liquidity sweep detected.")
+
+//---------------------------------------------------------------------
+
+// SS
+
+//---------------------------------------------------------------------
+
+alertcondition(
+
+     newSS,
+
+     title = "SS - Liquidity Break",
+
+     message = "SS: Resistance liquidity sweep detected.")
+
+//---------------------------------------------------------------------
+
+// BUY
+
+//---------------------------------------------------------------------
+
+alertcondition(
+
+     buySignal,
+
+     title = "BUY Confirmation",
+
+     message = "BUY: Confirmation after bullish liquidity sweep.")
+
+//---------------------------------------------------------------------
+
+// SELL
+
+//---------------------------------------------------------------------
+
+alertcondition(
+
+     sellSignal,
+
+     title = "SELL Confirmation",
+
+     message = "SELL: Confirmation after bearish liquidity sweep.")
+
+//=====================================================================
+
+// OPTIONAL BAR HIGHLIGHT
+
+//=====================================================================
+
+barcolor(
+
+     newBS ? color.lime :
+
+     newSS ? color.red :
+
+     buySignal ? color.green :
+
+     sellSignal ? color.red :
+
+     na)
+
+//=====================================================================
+
+// RSI DIVERGENCE PANE
+
+//=====================================================================
+
+groupRSIDiv = "RSI Divergence"
+
+showRSIDivergence = input.bool(true, "Show RSI Divergence", group = groupRSIDiv)
+
+rsiDivLen = input.int(14, "RSI Period", minval = 1, group = groupRSIDiv)
+
+rsiDivSrc = input.source(close, "RSI Source", group = groupRSIDiv)
+
+rsiDivLbR = input.int(5, "Pivot Lookback Right", minval = 1, group = groupRSIDiv)
+
+rsiDivLbL = input.int(5, "Pivot Lookback Left", minval = 1, group = groupRSIDiv)
+
+rsiDivRangeUpper = input.int(60, "Max of Lookback Range", minval = 1, group = groupRSIDiv)
+
+rsiDivRangeLower = input.int(5, "Min of Lookback Range", minval = 1, group = groupRSIDiv)
+
+plotRegularBullDiv = input.bool(true, "Plot Regular Bullish", group = groupRSIDiv)
+
+plotHiddenBullDiv = input.bool(false, "Plot Hidden Bullish", group = groupRSIDiv)
+
+plotRegularBearDiv = input.bool(true, "Plot Regular Bearish", group = groupRSIDiv)
+
+plotHiddenBearDiv = input.bool(false, "Plot Hidden Bearish", group = groupRSIDiv)
+
+rsiDivBullColor = color.green
+
+rsiDivBearColor = color.red
+
+rsiDivHiddenBullColor = color.new(color.green, 80)
+
+rsiDivHiddenBearColor = color.new(color.red, 80)
+
+rsiDivNoneColor = color.new(color.white, 100)
+
+rsiDivOsc = ta.rsi(rsiDivSrc, rsiDivLen)
+
+plot(rsiDivOsc, title = "RSI", linewidth = 2, color = #2962FF)
+
+rsiDivMiddle = hline(50, title = "Middle Line", color = #787B86, linestyle = hline.style_dotted)
+
+rsiDivOB = hline(70, title = "Overbought", color = #787B86, linestyle = hline.style_dotted)
+
+rsiDivOS = hline(30, title = "Oversold", color = #787B86, linestyle = hline.style_dotted)
+
+fill(rsiDivOB, rsiDivOS, title = "RSI Background", color = color.rgb(33, 150, 243, 90))
+
+rsiDivPlFound = not na(ta.pivotlow(rsiDivOsc, rsiDivLbL, rsiDivLbR))
+
+rsiDivPhFound = not na(ta.pivothigh(rsiDivOsc, rsiDivLbL, rsiDivLbR))
+
+rsiDivInRange(cond) =>
+
+    bars = ta.barssince(cond == true)
+
+    rsiDivRangeLower <= bars and bars <= rsiDivRangeUpper
+
+rsiDivInRangePl = rsiDivInRange(rsiDivPlFound[1])
+
+rsiDivOscHL = rsiDivOsc[rsiDivLbR] > ta.valuewhen(rsiDivPlFound, rsiDivOsc[rsiDivLbR], 1) and rsiDivInRangePl
+
+rsiDivPriceLL = low[rsiDivLbR] < ta.valuewhen(rsiDivPlFound, low[rsiDivLbR], 1)
+
+rsiDivBullAlert = rsiDivPriceLL and rsiDivOscHL and rsiDivPlFound
+
+rsiDivRegularBull = showRSIDivergence and plotRegularBullDiv and rsiDivBullAlert
+
+rsiDivOscLL = rsiDivOsc[rsiDivLbR] < ta.valuewhen(rsiDivPlFound, rsiDivOsc[rsiDivLbR], 1) and rsiDivInRangePl
+
+rsiDivPriceHL = low[rsiDivLbR] > ta.valuewhen(rsiDivPlFound, low[rsiDivLbR], 1)
+
+rsiDivHiddenBullAlert = rsiDivPriceHL and rsiDivOscLL and rsiDivPlFound
+
+rsiDivHiddenBull = showRSIDivergence and plotHiddenBullDiv and rsiDivHiddenBullAlert
+
+rsiDivInRangePh = rsiDivInRange(rsiDivPhFound[1])
+
+rsiDivOscLH = rsiDivOsc[rsiDivLbR] < ta.valuewhen(rsiDivPhFound, rsiDivOsc[rsiDivLbR], 1) and rsiDivInRangePh
+
+rsiDivPriceHH = high[rsiDivLbR] > ta.valuewhen(rsiDivPhFound, high[rsiDivLbR], 1)
+
+rsiDivBearAlert = rsiDivPriceHH and rsiDivOscLH and rsiDivPhFound
+
+rsiDivRegularBear = showRSIDivergence and plotRegularBearDiv and rsiDivBearAlert
+
+rsiDivOscHH = rsiDivOsc[rsiDivLbR] > ta.valuewhen(rsiDivPhFound, rsiDivOsc[rsiDivLbR], 1) and rsiDivInRangePh
+
+rsiDivPriceLH = high[rsiDivLbR] < ta.valuewhen(rsiDivPhFound, high[rsiDivLbR], 1)
+
+rsiDivHiddenBearAlert = rsiDivPriceLH and rsiDivOscHH and rsiDivPhFound
+
+rsiDivHiddenBear = showRSIDivergence and plotHiddenBearDiv and rsiDivHiddenBearAlert
+
+plot(rsiDivPlFound ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Regular Bullish", linewidth = 2, color = rsiDivRegularBull ? rsiDivBullColor : rsiDivNoneColor)
+
+plot(rsiDivPlFound ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Hidden Bullish", linewidth = 2, color = rsiDivHiddenBull ? rsiDivHiddenBullColor : rsiDivNoneColor)
+
+plot(rsiDivPhFound ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Regular Bearish", linewidth = 2, color = rsiDivRegularBear ? rsiDivBearColor : rsiDivNoneColor)
+
+plot(rsiDivPhFound ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Hidden Bearish", linewidth = 2, color = rsiDivHiddenBear ? rsiDivHiddenBearColor : rsiDivNoneColor)
+
+plotshape(rsiDivRegularBull ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Regular Bullish Label", text = " Bull ", style = shape.labelup, location = location.absolute, color = rsiDivBullColor, textcolor = color.white, size = size.tiny)
+
+plotshape(rsiDivHiddenBull ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Hidden Bullish Label", text = " H Bull ", style = shape.labelup, location = location.absolute, color = rsiDivHiddenBullColor, textcolor = color.white, size = size.tiny)
+
+plotshape(rsiDivRegularBear ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Regular Bearish Label", text = " Bear ", style = shape.labeldown, location = location.absolute, color = rsiDivBearColor, textcolor = color.white, size = size.tiny)
+
+plotshape(rsiDivHiddenBear ? rsiDivOsc[rsiDivLbR] : na, offset = -rsiDivLbR, title = "Hidden Bearish Label", text = " H Bear ", style = shape.labeldown, location = location.absolute, color = rsiDivHiddenBearColor, textcolor = color.white, size = size.tiny)
+
+alertcondition(rsiDivBullAlert, title = "Regular Bullish Divergence", message = "RSI bullish divergence detected")
+
+alertcondition(rsiDivHiddenBullAlert, title = "Hidden Bullish Divergence", message = "RSI hidden bullish divergence detected")
+
+alertcondition(rsiDivBearAlert, title = "Regular Bearish Divergence", message = "RSI bearish divergence detected")
+
+alertcondition(rsiDivHiddenBearAlert, title = "Hidden Bearish Divergence", message = "RSI hidden bearish divergence detected")

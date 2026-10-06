@@ -140,7 +140,7 @@
     .nav.active, .nav:hover { color: var(--text); background: linear-gradient(90deg, rgba(85,216,255,.16), rgba(255,159,28,.06)); border-left-color: var(--blue); box-shadow: inset 0 0 20px rgba(85,216,255,.06); }
     main { padding: 18px; overflow: auto; }
     .grid { display: grid; gap: 14px; }
-    .metrics { grid-template-columns: repeat(5, minmax(160px, 1fr)); }
+    .metrics { grid-template-columns: repeat(6, minmax(150px, 1fr)); }
     .columns { grid-template-columns: 1.35fr .9fr; align-items: start; }
     .card { background: linear-gradient(145deg, rgba(9, 19, 34, .84), rgba(8, 25, 38, .66)); border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); backdrop-filter: blur(18px); position: relative; overflow: hidden; }
     .card::before, .metric::before, .signal-box::before, .journal-stat::before {
@@ -161,6 +161,7 @@
     .metric:nth-child(4) { box-shadow: var(--shadow), var(--glow-warm); }
     .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
     .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .value.clock-value { font-size: 22px; white-space: nowrap; }
     .sub { color: rgba(147,168,187,.78); font-size: 12px; margin-top: 4px; }
     .green { color: var(--green); }
     .red { color: var(--red); }
@@ -213,9 +214,9 @@
     .position-val.note { color: var(--amber); font-family: "Segoe UI", system-ui, sans-serif; font-weight: 500; }
     .position-empty { color: var(--muted); text-align: center; padding: 18px 0 8px; }
     .signal-checks { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
-    .signal-checks.signal-symbol-stack { grid-template-columns: 1fr; }
+    .signal-checks.signal-symbol-stack { grid-template-columns: minmax(0, 1fr); }
     .signal-symbol-stack { display: grid; gap: 14px; margin-top: 14px; }
-    .signal-symbol-section { border: 1px solid rgba(85,216,255,.24); border-radius: 8px; padding: 12px; background: rgba(7, 18, 32, .58); }
+    .signal-symbol-section { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid rgba(85,216,255,.24); border-radius: 8px; padding: 12px; background: rgba(7, 18, 32, .58); }
     .signal-symbol-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
     .signal-symbol-head h3 { margin: 0; font-size: 14px; color: #e8f4ff; letter-spacing: .04em; }
     .signal-symbol-title { display: grid; gap: 3px; min-width: 0; }
@@ -226,13 +227,13 @@
     .notify-toggle input:checked + .notify-slider { background: rgba(39,245,155,.16); border-color: rgba(39,245,155,.58); box-shadow: 0 0 14px rgba(39,245,155,.16); }
     .notify-toggle input:checked + .notify-slider::after { transform: translateX(18px); background: var(--green); }
     .notify-toggle-text { color: rgba(147,168,187,.86); font-weight: 700; letter-spacing: .03em; }
-    .signal-symbol-grid { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; }
-    .check-panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.24); }
+    .signal-symbol-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+    .check-panel { min-width: 0; box-sizing: border-box; height: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.24); }
     .check-panel h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-    .check-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); }
+    .check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); }
     .check-row:first-of-type { border-top: 0; }
-    .check-label { color: var(--muted); font-size: 12px; }
-    .check-value { text-align: right; font-size: 12px; font-weight: 700; }
+    .check-label { min-width: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .check-value { min-width: 0; text-align: right; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
     .check-ok { color: var(--green); }
     .check-bad { color: var(--red); }
     .hidden { display: none !important; }
@@ -365,9 +366,16 @@
             <div class="sub" id="dashboardAtrTr">TR --</div>
             <div class="sub" id="dashboardAtrCandle">OHLC --</div>
           </div>
+          <div class="metric">
+            <div class="label" id="dashboardRsiLabel">BTCUSD RSI30</div>
+            <div class="value" id="dashboardRsiValue">--</div>
+            <div class="sub" id="dashboardRsiSub">Prev RSI --</div>
+            <div class="sub" id="dashboardRsiState">State --</div>
+          </div>
           <div class="metric"><div class="label" id="askLabel">BTCUSD Ask</div><div class="value" id="ask">--</div><div class="sub" id="bid">Bid --</div></div>
           <div class="metric"><div class="label">Balance</div><div class="value" id="balance">--</div><div class="sub" id="equity">Equity --</div></div>
           <div class="metric"><div class="label">Open P/L</div><div class="value" id="profit">--</div><div class="sub" id="profitSub">Live / paper open profit</div></div>
+          <div class="metric"><div class="label">Live Time</div><div class="value clock-value" id="liveClock">--:--:--</div><div class="sub" id="liveClockDate">India (IST)</div></div>
           <div class="metric"><div class="label">Bot Signal</div><div class="value" id="signal">--</div><div class="sub" id="reason">waiting</div></div>
         </div>
 
@@ -462,10 +470,12 @@
                 <button id="strategyKattyy" onclick="setStrategy('kattyy')">Python / Kattyy</button>
                 <button id="strategyCodex" onclick="setStrategy('codex')">Codex</button>
                 <button id="strategySma50" onclick="setStrategy('sma50')">SMA50</button>
+                <button id="strategyLiquidity" onclick="setStrategy('liquidity_sweep')">Liquidity Sweep</button>
                 <button id="strategyAdaptive" onclick="setStrategy('adaptive_supertrend')">Adaptive ST</button>
                 <button id="strategyMl" onclick="setStrategy('ml')">Machine Learning</button>
               </div>
             </div>
+            <div class="field"><label>Daily Stop Loss Limit ($)</label><input id="cfg_daily_stop_loss_limit_usd" type="number" step="0.01" min="0"></div>
           </div>
           <div id="commonSettingsPage" class="settings-page">
             <div class="form-grid" style="margin-top:12px">
@@ -479,7 +489,8 @@
               <div class="field"><label>Break-even Trigger</label><input id="cfg_break_even_trigger" type="number" step="1" min="0"></div>
               <div class="field"><label>Break-even Offset</label><input id="cfg_break_even_offset" type="number" step="1" min="0"></div>
               <div class="field"><label>ATR Period</label><input id="cfg_atr_period" type="number" step="1" min="1"></div>
-              <div class="field"><label>ATR Min BTC</label><input id="cfg_atr_min_points_btc" type="number" step="1" min="0"></div>
+              <div class="field"><label>ATR Min BTC</label><input id="cfg_atr_min_points_btc" type="number" step="0.1" min="0"></div>
+              <div class="field"><label>ATR Max BTC</label><input id="cfg_atr_max_points_btc" type="number" step="0.1" min="0"></div>
               <div class="field"><label>Risk Reward</label><input id="cfg_rr" type="number" step="0.1"></div>
               <div class="field"><label>RSI Signal TF</label><select id="cfg_rsi_signal_timeframe"><option>M1</option><option>M3</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option></select></div>
               <div class="field"><label>RSI Signal Period</label><input id="cfg_rsi_signal_period" type="number" step="1" min="1"></div>
@@ -562,6 +573,11 @@
               <div class="field"><label>SMA Source</label><select id="cfg_sma_source"><option value="close">Close</option><option value="open">Open</option><option value="high">High</option><option value="low">Low</option><option value="hl2">HL2</option><option value="ohlc4">OHLC4</option></select></div>
               <div class="field"><label>SMA Offset</label><input id="cfg_sma_offset" type="number" step="1"></div>
               <div class="field"><label>Confirm Points</label><input id="cfg_sma_confirm_points" type="number" step="1" min="0"></div>
+              <div class="field"><label>RSI Period</label><input id="cfg_sma_rsi_period" type="number" step="1" min="1"></div>
+              <div class="field"><label>RSI Oversold</label><input id="cfg_sma_rsi_oversold" type="number" step="0.1"></div>
+              <div class="field"><label>RSI Overbought</label><input id="cfg_sma_rsi_overbought" type="number" step="0.1"></div>
+              <div class="field"><label>ATR Min</label><input id="cfg_sma_atr_min" type="number" step="0.1" min="0"></div>
+              <div class="field"><label>ATR Max</label><input id="cfg_sma_atr_max" type="number" step="0.1" min="0"></div>
               <div class="field"><label>TP Points</label><input id="cfg_sma_tp_points" type="number" step="1" min="0"></div>
               <div class="field"><label>SL Points</label><input id="cfg_sma_sl_points" type="number" step="1" min="0"></div>
               <div class="field"><label>Trail SL Points</label><input id="cfg_sma_trailing_points" type="number" step="1" min="0"></div>
@@ -596,6 +612,33 @@
               </div>
             </div>
             <div class="settings-note">SMA50 uses BTCUSD only. Enabled blocked-hour rows stop new entries in the selected timezone. Disable a row with its checkbox, or set equal start and end times to make it inactive.</div>
+          </div>
+          <div id="liquiditySettingsPage" class="settings-page">
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field"><label>Timeframe</label><select id="cfg_liquidity_timeframe" disabled><option>M3</option></select></div>
+              <div class="field"><label>Pivot Left</label><input id="cfg_liquidity_sweep_lookback" type="number" min="1" max="100"></div>
+              <div class="field"><label>Pivot Right</label><input id="cfg_liquidity_sweep_right" type="number" min="1" max="20"></div>
+              <div class="field"><label>Pip Size</label><input id="cfg_liquidity_pip_size" type="number" min="0.00000001" step="0.01"></div>
+              <div class="field"><label>Minimum Break (Pips)</label><input id="cfg_liquidity_break_pips" type="number" min="0.1" step="0.1"></div>
+              <div class="field"><label>Close Back Inside</label><select id="cfg_liquidity_require_close_back"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Require Volume Confirmation</label><select id="cfg_liquidity_use_volume"><option value="false">false</option><option value="true">true</option></select></div>
+              <div class="field"><label>Sweep Volume Threshold</label><input id="cfg_liquidity_volume_threshold" type="number" min="0" step="0.1"></div>
+              <div class="field"><label>Enable Sweeps</label><select id="cfg_liquidity_show_sweeps"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Enable Buy / Sell</label><select id="cfg_liquidity_show_buy_sell"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Buy Close Above Sweep High</label><select id="cfg_liquidity_buy_confirm"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Sell Close Below Sweep Low</label><select id="cfg_liquidity_sell_confirm"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Trade Time Restrictions</label><select id="cfg_liquidity_time_enabled"><option value="true">true</option><option value="false">false</option></select></div>
+              <div class="field"><label>Signal Timezone</label><select id="cfg_liquidity_timezone"><option>Asia/Kolkata</option><option>Etc/UTC</option><option>Exchange</option><option>America/New_York</option><option>Europe/London</option><option>Asia/Dubai</option><option>Asia/Singapore</option><option>Asia/Tokyo</option></select></div>
+              <div class="field"><label>Restricted Session 1</label><div class="seg"><select id="cfg_liquidity_r1_on"><option value="true">On</option><option value="false">Off</option></select><input id="cfg_liquidity_r1" type="text" placeholder="0000-0400"></div></div>
+              <div class="field"><label>Restricted Session 2</label><div class="seg"><select id="cfg_liquidity_r2_on"><option value="true">On</option><option value="false">Off</option></select><input id="cfg_liquidity_r2" type="text" placeholder="1000-1100"></div></div>
+              <div class="field"><label>Restricted Session 3</label><div class="seg"><select id="cfg_liquidity_r3_on"><option value="true">On</option><option value="false">Off</option></select><input id="cfg_liquidity_r3" type="text" placeholder="1700-1800"></div></div>
+              <div class="field"><label>Restricted Session 4</label><div class="seg"><select id="cfg_liquidity_r4_on"><option value="true">On</option><option value="false">Off</option></select><input id="cfg_liquidity_r4" type="text" placeholder="1800-1900"></div></div>
+              <div class="field"><label>Restricted Session 5</label><div class="seg"><select id="cfg_liquidity_r5_on"><option value="true">On</option><option value="false">Off</option></select><input id="cfg_liquidity_r5" type="text" placeholder="1900-2000"></div></div>
+              <div class="field"><label>Stop Loss Distance ($)</label><input id="cfg_liquidity_sl" type="number" min="0" step="0.01"></div>
+              <div class="field"><label>Take Profit Distance ($)</label><input id="cfg_liquidity_tp" type="number" min="0" step="0.01"></div>
+              <div class="field"><label>Trail Activation ($)</label><input id="cfg_liquidity_trail_activation" type="number" min="0" step="0.01"></div>
+              <div class="field"><label>Trailing Distance ($)</label><input id="cfg_liquidity_trail_distance" type="number" min="0" step="0.01"></div>
+            </div>
           </div>
           <div id="mlSettingsPage" class="settings-page">
             <div class="form-grid" style="margin-top:12px">
@@ -696,12 +739,16 @@ let currentViewSymbol = 'BTCUSD';
 const tradePageSize = 20;
 const smaNotificationSoundUrl = "{{ url_for('static', filename='notification-bell.wav') }}";
 let smaNotificationAudio = null;
+const alertedLiquidityEvents = new Set();
+let hasCompletedLiquidityAlertScan = false;
 const alertedSmaCrossKeys = new Set();
 const alertedZeroLagSignalKeys = new Set();
 const alertedRsiSignalKeys = new Set();
 let hasCompletedInitialSmaAlertScan = false;
 let hasCompletedInitialZeroLagAlertScan = false;
 let hasCompletedInitialRsiAlertScan = false;
+let dashboardClockBaseMs = null;
+let dashboardClockSyncedAtMs = 0;
 const defaultSmaBlockedRows = [
   {enabled: true, label: 'Block 1', start: '00:00', end: '01:00'},
   {enabled: true, label: 'Block 2', start: '01:00', end: '02:00'},
@@ -737,14 +784,14 @@ function signalAtrDisplay(symbol, sig, cfg, fallbackAtr) {
   const selectedSymbol = normalizeViewSymbol(symbol);
   if (sig && (sig.atr_price !== null && sig.atr_price !== undefined)) {
     const period = sig.atr_period || cfg?.atr_period || 14;
-    const atrPoints = money(sig.atr_points);
+    const atrValue = money(sig.atr_points);
     const atrPrice = sig.atr_price === null || sig.atr_price === undefined ? '--' : money(sig.atr_price);
     const minPoints = sig.atr_min_points === null || sig.atr_min_points === undefined ? '--' : money(sig.atr_min_points);
     return {
       ok: true,
       label: `${selectedSymbol} ATR${period}`,
       value: atrPrice,
-      sub: `ATR points ${atrPoints} | Min ${minPoints} pts`,
+      sub: `ATR ${atrValue} | Range ${minPoints}-${sig.atr_max_points ?? '--'}`,
       tr: sig.atr_reason || (sig.atr_ok ? 'ATR gate open' : 'ATR gate blocked'),
       candle: `Source ${selectedSymbol} closed candles`,
     };
@@ -777,6 +824,24 @@ function boardMoney(v) {
 
 function setText(id, value) {
   document.getElementById(id).textContent = value;
+}
+
+function syncDashboardClock(value) {
+  if (!value) return;
+  const parsed = new Date(String(value));
+  if (Number.isNaN(parsed.getTime())) return;
+  dashboardClockBaseMs = parsed.getTime();
+  dashboardClockSyncedAtMs = Date.now();
+  renderDashboardClock();
+}
+
+function renderDashboardClock() {
+  const nowMs = dashboardClockBaseMs === null
+    ? Date.now()
+    : dashboardClockBaseMs + (Date.now() - dashboardClockSyncedAtMs);
+  const parts = istDateTimeParts(new Date(nowMs).toISOString());
+  setText('liveClock', parts.time);
+  setText('liveClockDate', `${parts.date || '--'} India (IST)`);
 }
 
 function primeSmaNotificationSound() {
@@ -823,6 +888,12 @@ function isNotifyEnabled(blockKey) {
 
 function setNotifyEnabled(blockKey, enabled) {
   localStorage.setItem(notifyStorageKey(blockKey), enabled ? 'on' : 'off');
+  const liquidityAlert = /^liquidity:(.+):all$/.exec(blockKey);
+  if (liquidityAlert) {
+    ['sell_sweep', 'sell', 'buy_sweep', 'buy'].forEach(type => {
+      localStorage.setItem(notifyStorageKey(`liquidity:${liquidityAlert[1]}:${type}`), enabled ? 'on' : 'off');
+    });
+  }
   if (enabled && 'Notification' in window && Notification.permission === 'default') {
     Notification.requestPermission().catch(() => {});
   }
@@ -872,6 +943,25 @@ function notifyRsiSignal(side, rsiSignal, symbol) {
       silent: true,
     });
   }
+}
+
+function processLiquiditySweepNotifications(markets, fallbackSig, fallbackSymbol) {
+  const entries = marketSignalEntries(markets, fallbackSig, fallbackSymbol);
+  for (const entry of entries) {
+    const liquidity = entry.sig?.liquidity_sweep;
+    for (const event of (liquidity?.events || [])) {
+      const key = event.key || `${entry.symbol}:liquidity:${event.type}:${event.time || ''}`;
+      if (alertedLiquidityEvents.has(key)) continue;
+      alertedLiquidityEvents.add(key);
+      if (!hasCompletedLiquidityAlertScan || !isNotifyEnabled(`liquidity:${entry.symbol}:${event.type}`)) continue;
+      const label = ({buy_sweep: 'Buy Sweep', sell_sweep: 'Sell Sweep', buy: 'Buy', sell: 'Sell'})[event.type] || event.type;
+      playSmaNotificationSound();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`${entry.symbol} ${label}`, {body: `${event.time || ''} Liquidity Sweep signal`, silent: true});
+      }
+    }
+  }
+  hasCompletedLiquidityAlertScan = true;
 }
 
 function maybeNotifySmaCross(sig, symbol, allowNotify = hasCompletedInitialSmaAlertScan) {
@@ -959,6 +1049,9 @@ function processRsiNotifications(markets, fallbackSig, fallbackSymbol) {
 }
 
 function isTrailingEnabled(cfg) {
+  if (String(cfg?.strategy_mode || '').toLowerCase() === 'liquidity_sweep') {
+    return Number(cfg?.liquidity_trailing_distance || 0) > 0;
+  }
   if (String(cfg?.strategy_mode || '').toLowerCase() === 'sma50') {
     return Number(cfg?.sma_trailing_points || 0) > 0;
   }
@@ -1182,6 +1275,21 @@ function renderSignalChecks(sig, cfg, trail, markets = {}, currentSymbol = 'BTCU
   const target = document.getElementById('signalChecks');
   if (!target) return;
   const strategy = String(sig.strategy || cfg.strategy_mode || 'ema').toLowerCase();
+  if (strategy === 'liquidity_sweep') {
+    target.classList.add('signal-symbol-stack');
+    const liquidity = sig.liquidity_sweep || {};
+    const events = liquidity.events || [];
+    const states = [
+      {label: 'Strategy', value: 'Liquidity Sweep', ok: true},
+      {label: 'Timeframe', value: sig.timeframe || cfg.liquidity_timeframe || 'M3', ok: true},
+      {label: 'Signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: sig.combined !== 'neutral'},
+      {label: 'Last closed candle', value: sig.signal_time || '--', ok: true},
+      {label: 'Session filter', value: sig.session_gate || 'open', ok: sig.session_gate !== 'blocked'},
+    ];
+    const eventRow = (type, label) => ({label, value: events.some(event => event.type === type) ? 'triggered' : 'waiting', ok: events.some(event => event.type === type)});
+    target.innerHTML = `<div class="signal-symbol-section"><div class="signal-symbol-head"><div class="signal-symbol-title"><h3>Liquidity Sweep</h3><span class="sub">${escapeHtml(sig.reason || 'Waiting')}</span></div>${renderNotifyToggle(`liquidity:${currentSymbol}:all`)}</div><div class="signal-symbol-grid">${renderCheckPanel('Strategy State', states)}${renderCheckPanel('Sweep Events', [eventRow('sell_sweep', 'Sell Sweep'), eventRow('buy_sweep', 'Buy Sweep')])}${renderCheckPanel('Trade Signals', [eventRow('sell', 'Sell'), eventRow('buy', 'Buy')])}</div></div>`;
+    return;
+  }
   const zeroLagSection = marketSignalEntries(markets, sig, currentSymbol)
     .map(entry => renderZeroLagSignalSection(entry.symbol, entry.sig))
     .join('');
@@ -1220,7 +1328,7 @@ function renderSignalChecks(sig, cfg, trail, markets = {}, currentSymbol = 'BTCU
     ...(checks.state || []),
     {label: 'Current signal', value: String(sig.combined || 'neutral').toUpperCase(), ok: (sig.combined || 'neutral') !== 'neutral'},
     {label: 'Closed candle', value: `${sig.signal_candle_color || '--'} (${money(sig.last_open)} -> ${money(sig.last_close)})`, ok: (sig.signal_candle_color || 'neutral') !== 'neutral'},
-    {label: 'ATR gate', value: sig.atr_points === undefined || sig.atr_points === null ? 'waiting' : `${sig.atr_ok ? 'open' : 'blocked'} (${money(sig.atr_points)} pts / min ${money(sig.atr_min_points)} pts)`, ok: Boolean(sig.atr_ok)},
+    {label: 'ATR gate', value: sig.atr_points === undefined || sig.atr_points === null ? 'waiting' : `${sig.atr_ok ? 'open' : 'blocked'} (${money(sig.atr_points)} / range ${money(sig.atr_min_points)}-${money(sig.atr_max_points)})`, ok: Boolean(sig.atr_ok)},
     {label: 'Trail status', value: trail ? (trail.reason || (trail.updated ? 'updated' : 'waiting')) : 'waiting', ok: trail ? (trail.updated || trail.reason === 'trailing_not_armed' || trail.reason === 'no_favorable_move') : true},
   ];
   target.innerHTML = zeroLagSection + [
@@ -1258,8 +1366,9 @@ function render(data) {
   const sig = s.signals || {};
   const dashboardAtr = s.dashboard_atr || {};
   const strategyMode = String(sig.strategy || cfg.strategy_mode || 'ema').toLowerCase();
-  const strategyLabel = sig.strategy_label || (strategyMode === 'kattyy' ? 'Kattyy Breakout' : strategyMode === 'codex' ? 'Codex Scalper' : strategyMode === 'sma50' ? 'SMA50' : strategyMode === 'adaptive_supertrend' ? 'Adaptive SuperTrend' : 'EMA / RSI');
+  const strategyLabel = sig.strategy_label || (strategyMode === 'kattyy' ? 'Kattyy Breakout' : strategyMode === 'codex' ? 'Codex Scalper' : strategyMode === 'sma50' ? 'SMA50' : strategyMode === 'liquidity_sweep' ? 'Liquidity Sweep' : strategyMode === 'adaptive_supertrend' ? 'Adaptive SuperTrend' : 'EMA / RSI');
   const currency = acct.currency || 'USD';
+  syncDashboardClock(s.server_time_ist);
 
   currentViewSymbol = normalizeViewSymbol(s.view_symbol || s.symbol || currentViewSymbol || cfg.symbol);
   updateViewButtons();
@@ -1274,11 +1383,21 @@ function render(data) {
   processSmaCrossNotifications(markets, sig, currentViewSymbol);
   processZeroLagNotifications(markets, sig, currentViewSymbol);
   processRsiNotifications(markets, sig, currentViewSymbol);
+  processLiquiditySweepNotifications(markets, sig, currentViewSymbol);
   setText('dashboardAtrLabel', selectedAtr.label);
   setText('dashboardAtrValue', selectedAtr.value);
   setText('dashboardAtrSub', selectedAtr.sub);
   setText('dashboardAtrTr', selectedAtr.tr);
   setText('dashboardAtrCandle', selectedAtr.candle);
+  const liveRsiValue = sig.sma_rsi_value ?? sig.rsi?.value ?? sig.zero_lag?.rsi_m5?.value ?? sig.zero_lag?.rsi_m3?.value ?? null;
+  const liveRsiPrevious = sig.sma_rsi_previous ?? sig.rsi?.previous ?? null;
+  const liveRsiPeriod = sig.sma_rsi_period ?? cfg.sma_rsi_period ?? cfg.rsi_period ?? 30;
+  const liveRsiOversold = sig.sma_rsi_oversold ?? sig.rsi?.oversold ?? cfg.sma_rsi_oversold ?? 26;
+  const liveRsiOverbought = sig.sma_rsi_overbought ?? sig.rsi?.overbought ?? cfg.sma_rsi_overbought ?? 72;
+  setText('dashboardRsiLabel', `${selectedLabel} RSI${liveRsiPeriod}`);
+  setText('dashboardRsiValue', liveRsiValue === null || liveRsiValue === undefined ? '--' : money(liveRsiValue));
+  setText('dashboardRsiSub', liveRsiPrevious === null || liveRsiPrevious === undefined ? `Buy < ${liveRsiOversold} | Sell > ${liveRsiOverbought}` : `Prev RSI ${money(liveRsiPrevious)}`);
+  setText('dashboardRsiState', `BuyReady ${sig.rsiBuyReady ? 'ON' : 'off'} | SellReady ${sig.rsiSellReady ? 'ON' : 'off'}`);
   document.getElementById('singleMarketMetrics').classList.remove('hidden');
 
   const currentLabel = `${selectedLabel} Ask`;
@@ -1328,8 +1447,8 @@ function render(data) {
   setText('paperPnl', money(s.paper_pnl));
   const atrDisplay = sig.atr_price === null || sig.atr_price === undefined ? '--' : money(sig.atr_price);
   setText('atrPnl', atrDisplay);
-  setText('atrGate', sig.atr_points === null || sig.atr_points === undefined ? 'waiting' : (sig.atr_ok ? `OPEN (${money(sig.atr_points)} pts)` : `BLOCKED (${money(sig.atr_points)} pts)`));
-  setText('atrThreshold', sig.atr_min_points === null || sig.atr_min_points === undefined ? '--' : `${money(sig.atr_min_points)} pts`);
+  setText('atrGate', sig.atr_points === null || sig.atr_points === undefined ? 'waiting' : (sig.atr_ok ? `OPEN (${money(sig.atr_points)})` : `BLOCKED (${money(sig.atr_points)})`));
+  setText('atrThreshold', sig.atr_min_points === null || sig.atr_min_points === undefined ? '--' : `${money(sig.atr_min_points)}-${money(sig.atr_max_points)}`);
   setText('smaCooldown', cooldownActive ? durationText(cooldownSeconds) : 'ready');
   const pos0 = (s.positions && s.positions[0]) || s.open_position || null;
   const trail = s.last_trailing_report || null;
@@ -1460,12 +1579,14 @@ function fillSettings(cfg) {
     cfg_volume_btc: cfg.volume_btc ?? cfg.volume,
     cfg_timeframe: cfg.candle_timeframe,
     cfg_sl: cfg.sl_pct,
+    cfg_daily_stop_loss_limit_usd: cfg.daily_stop_loss_limit_usd ?? 50,
     cfg_trailing: cfg.trailing_sl_pct ?? cfg.trailing_step_points,
     cfg_trailing_buffer: cfg.trailing_buffer_multiplier,
     cfg_break_even_trigger: cfg.break_even_trigger_points ?? 114,
     cfg_break_even_offset: cfg.break_even_offset_points ?? 0,
     cfg_atr_period: cfg.atr_period ?? 14,
     cfg_atr_min_points_btc: cfg.atr_min_points_btc ?? cfg.atr_min_points ?? 53,
+    cfg_atr_max_points_btc: cfg.atr_max_points_btc ?? cfg.atr_max_points ?? 100,
     cfg_rr: cfg.risk_reward,
     cfg_rsi_signal_timeframe: cfg.rsi_signal_timeframe || 'M5',
     cfg_rsi_signal_period: cfg.rsi_signal_period ?? 14,
@@ -1509,6 +1630,11 @@ function fillSettings(cfg) {
     cfg_sma_source: cfg.sma_source || 'close',
     cfg_sma_offset: cfg.sma_offset ?? 0,
     cfg_sma_confirm_points: cfg.sma_confirm_points ?? 30,
+    cfg_sma_rsi_period: cfg.sma_rsi_period ?? 30,
+    cfg_sma_rsi_oversold: cfg.sma_rsi_oversold ?? 26,
+    cfg_sma_rsi_overbought: cfg.sma_rsi_overbought ?? 72,
+    cfg_sma_atr_min: cfg.atr_min_points_btc ?? cfg.atr_min_points ?? 30,
+    cfg_sma_atr_max: cfg.atr_max_points_btc ?? cfg.atr_max_points ?? 100,
     cfg_sma_tp_points: cfg.sma_tp_points ?? 100,
     cfg_sma_sl_points: cfg.sma_sl_points ?? 30,
     cfg_sma_trailing_points: cfg.sma_trailing_points ?? 0,
@@ -1521,6 +1647,29 @@ function fillSettings(cfg) {
     cfg_sma_london_session_start: cfg.sma_london_session_start || '00:00',
     cfg_sma_london_session_end: cfg.sma_london_session_end || '00:00',
     cfg_sma_new_york_session_start: cfg.sma_new_york_session_start || '00:00',
+    cfg_liquidity_timeframe: cfg.liquidity_timeframe || 'M3',
+    cfg_liquidity_sweep_lookback: cfg.liquidity_sweep_lookback ?? 15,
+    cfg_liquidity_sweep_right: cfg.liquidity_sweep_right ?? 6,
+    cfg_liquidity_pip_size: cfg.liquidity_pip_size ?? 0.01,
+    cfg_liquidity_break_pips: cfg.liquidity_break_pips ?? 0.1,
+    cfg_liquidity_require_close_back: String(Boolean(cfg.liquidity_require_close_back ?? true)),
+    cfg_liquidity_use_volume: String(Boolean(cfg.liquidity_use_volume_sweep ?? false)),
+    cfg_liquidity_volume_threshold: cfg.liquidity_sweep_volume_threshold ?? 20,
+    cfg_liquidity_show_sweeps: String(Boolean(cfg.liquidity_show_sweeps ?? true)),
+    cfg_liquidity_show_buy_sell: String(Boolean(cfg.liquidity_show_buy_sell ?? true)),
+    cfg_liquidity_buy_confirm: String(Boolean(cfg.liquidity_buy_above_sweep_high ?? true)),
+    cfg_liquidity_sell_confirm: String(Boolean(cfg.liquidity_sell_below_sweep_low ?? true)),
+    cfg_liquidity_time_enabled: String(Boolean(cfg.liquidity_time_restrictions_enabled ?? true)),
+    cfg_liquidity_timezone: cfg.liquidity_timezone || 'Asia/Kolkata',
+    cfg_liquidity_r1_on: String(Boolean(cfg.liquidity_restriction1_enabled ?? true)), cfg_liquidity_r1: cfg.liquidity_restriction1 || '0000-0400',
+    cfg_liquidity_r2_on: String(Boolean(cfg.liquidity_restriction2_enabled ?? true)), cfg_liquidity_r2: cfg.liquidity_restriction2 || '1000-1100',
+    cfg_liquidity_r3_on: String(Boolean(cfg.liquidity_restriction3_enabled ?? true)), cfg_liquidity_r3: cfg.liquidity_restriction3 || '1700-1800',
+    cfg_liquidity_r4_on: String(Boolean(cfg.liquidity_restriction4_enabled ?? false)), cfg_liquidity_r4: cfg.liquidity_restriction4 || '1800-1900',
+    cfg_liquidity_r5_on: String(Boolean(cfg.liquidity_restriction5_enabled ?? false)), cfg_liquidity_r5: cfg.liquidity_restriction5 || '1900-2000',
+    cfg_liquidity_sl: cfg.liquidity_sl_distance ?? 120,
+    cfg_liquidity_tp: cfg.liquidity_tp_distance ?? 450,
+    cfg_liquidity_trail_activation: cfg.liquidity_trailing_activation ?? 250,
+    cfg_liquidity_trail_distance: cfg.liquidity_trailing_distance ?? 250,
     cfg_sma_new_york_session_end: cfg.sma_new_york_session_end || '00:00',
     cfg_adaptive_atr_length: cfg.adaptive_st_atr_length ?? 10,
     cfg_adaptive_factor: cfg.adaptive_st_supertrend_factor ?? 3,
@@ -1810,12 +1959,14 @@ function updateStrategySettingsView(strategyMode) {
   const isKattyy = mode === 'kattyy';
   const isCodex = mode === 'codex';
   const isSma50 = mode === 'sma50';
+  const isLiquidity = mode === 'liquidity_sweep';
   const isAdaptive = mode === 'adaptive_supertrend';
   const isMl = mode === 'ml';
   document.getElementById('strategyEma').classList.toggle('active', isEma);
   document.getElementById('strategyKattyy').classList.toggle('active', isKattyy);
   document.getElementById('strategyCodex').classList.toggle('active', isCodex);
   document.getElementById('strategySma50').classList.toggle('active', isSma50);
+  document.getElementById('strategyLiquidity').classList.toggle('active', isLiquidity);
   document.getElementById('strategyAdaptive').classList.toggle('active', isAdaptive);
   document.getElementById('strategyMl').classList.toggle('active', isMl);
   document.getElementById('commonSettingsPage').classList.toggle('active', !isSma50);
@@ -1823,6 +1974,7 @@ function updateStrategySettingsView(strategyMode) {
   document.getElementById('kattyySettingsPage').classList.toggle('active', isKattyy);
   document.getElementById('codexSettingsPage').classList.toggle('active', isCodex);
   document.getElementById('sma50SettingsPage').classList.toggle('active', isSma50);
+  document.getElementById('liquiditySettingsPage').classList.toggle('active', isLiquidity);
   document.getElementById('adaptiveSettingsPage').classList.toggle('active', isAdaptive);
   document.getElementById('mlSettingsPage').classList.toggle('active', isMl);
 }
@@ -1854,6 +2006,9 @@ async function setMode(mode) {
 async function saveConfig() {
   const mode = String(appConfig?.strategy_mode || 'ema').toLowerCase();
   const isSma50 = mode === 'sma50';
+  const isLiquidity = mode === 'liquidity_sweep';
+  const atrMinValue = Number(document.getElementById(isSma50 ? 'cfg_sma_atr_min' : 'cfg_atr_min_points_btc').value);
+  const atrMaxValue = Number(document.getElementById(isSma50 ? 'cfg_sma_atr_max' : 'cfg_atr_max_points_btc').value);
   const payload = {
     strategy_mode: mode,
     symbol: isSma50 ? 'BTCUSD' : document.getElementById('cfg_symbol').value.trim().toUpperCase(),
@@ -1861,18 +2016,45 @@ async function saveConfig() {
     volume_btc: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
     ['volume_' + 'x' + 'au']: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
     volume: Number(document.getElementById(isSma50 ? 'cfg_sma_volume_btc' : 'cfg_volume_btc').value),
-    candle_timeframe: document.getElementById(isSma50 ? 'cfg_sma_timeframe' : 'cfg_timeframe').value,
+    candle_timeframe: document.getElementById(isSma50 ? 'cfg_sma_timeframe' : isLiquidity ? 'cfg_liquidity_timeframe' : 'cfg_timeframe').value,
     sma_timeframe: document.getElementById('cfg_sma_timeframe').value,
+    liquidity_timeframe: 'M3',
+    liquidity_sweep_lookback: Number(document.getElementById('cfg_liquidity_sweep_lookback').value),
+    liquidity_sweep_right: Number(document.getElementById('cfg_liquidity_sweep_right').value),
+    liquidity_pip_size: Number(document.getElementById('cfg_liquidity_pip_size').value),
+    liquidity_break_pips: Number(document.getElementById('cfg_liquidity_break_pips').value),
+    liquidity_require_close_back: document.getElementById('cfg_liquidity_require_close_back').value === 'true',
+    liquidity_use_volume_sweep: document.getElementById('cfg_liquidity_use_volume').value === 'true',
+    liquidity_sweep_volume_threshold: Number(document.getElementById('cfg_liquidity_volume_threshold').value),
+    liquidity_show_sweeps: document.getElementById('cfg_liquidity_show_sweeps').value === 'true',
+    liquidity_show_buy_sell: document.getElementById('cfg_liquidity_show_buy_sell').value === 'true',
+    liquidity_buy_above_sweep_high: document.getElementById('cfg_liquidity_buy_confirm').value === 'true',
+    liquidity_sell_below_sweep_low: document.getElementById('cfg_liquidity_sell_confirm').value === 'true',
+    liquidity_time_restrictions_enabled: document.getElementById('cfg_liquidity_time_enabled').value === 'true',
+    liquidity_timezone: document.getElementById('cfg_liquidity_timezone').value,
+    liquidity_restriction1_enabled: document.getElementById('cfg_liquidity_r1_on').value === 'true', liquidity_restriction1: document.getElementById('cfg_liquidity_r1').value,
+    liquidity_restriction2_enabled: document.getElementById('cfg_liquidity_r2_on').value === 'true', liquidity_restriction2: document.getElementById('cfg_liquidity_r2').value,
+    liquidity_restriction3_enabled: document.getElementById('cfg_liquidity_r3_on').value === 'true', liquidity_restriction3: document.getElementById('cfg_liquidity_r3').value,
+    liquidity_restriction4_enabled: document.getElementById('cfg_liquidity_r4_on').value === 'true', liquidity_restriction4: document.getElementById('cfg_liquidity_r4').value,
+    liquidity_restriction5_enabled: document.getElementById('cfg_liquidity_r5_on').value === 'true', liquidity_restriction5: document.getElementById('cfg_liquidity_r5').value,
+    liquidity_sl_distance: Number(document.getElementById('cfg_liquidity_sl').value),
+    liquidity_tp_distance: Number(document.getElementById('cfg_liquidity_tp').value),
+    liquidity_trailing_activation: Number(document.getElementById('cfg_liquidity_trail_activation').value),
+    liquidity_trailing_distance: Number(document.getElementById('cfg_liquidity_trail_distance').value),
     sl_pct: Number(document.getElementById('cfg_sl').value),
+    daily_stop_loss_limit_usd: Number(document.getElementById('cfg_daily_stop_loss_limit_usd').value),
     trailing_step_points: 0,
     trailing_sl_pct: Number(document.getElementById('cfg_trailing').value),
     trailing_buffer_multiplier: Number(document.getElementById('cfg_trailing_buffer').value),
     break_even_trigger_points: Number(document.getElementById('cfg_break_even_trigger').value),
     break_even_offset_points: Number(document.getElementById('cfg_break_even_offset').value),
     atr_period: Number(document.getElementById('cfg_atr_period').value),
-    atr_min_points_btc: Number(document.getElementById('cfg_atr_min_points_btc').value),
-    ['atr_min_points_' + 'x' + 'au']: Number(document.getElementById('cfg_atr_min_points_btc').value),
-    atr_min_points: Number(document.getElementById('cfg_atr_min_points_btc').value),
+    atr_min_points_btc: atrMinValue,
+    atr_max_points_btc: atrMaxValue,
+    ['atr_min_points_' + 'x' + 'au']: atrMinValue,
+    ['atr_max_points_' + 'x' + 'au']: atrMaxValue,
+    atr_min_points: atrMinValue,
+    atr_max_points: atrMaxValue,
     risk_reward: Number(document.getElementById('cfg_rr').value),
     rsi_signal_timeframe: document.getElementById('cfg_rsi_signal_timeframe').value,
     rsi_signal_period: Number(document.getElementById('cfg_rsi_signal_period').value),
@@ -1910,6 +2092,9 @@ async function saveConfig() {
     sma_source: document.getElementById('cfg_sma_source').value,
     sma_offset: Number(document.getElementById('cfg_sma_offset').value),
     sma_confirm_points: Number(document.getElementById('cfg_sma_confirm_points').value),
+    sma_rsi_period: Number(document.getElementById('cfg_sma_rsi_period').value),
+    sma_rsi_oversold: Number(document.getElementById('cfg_sma_rsi_oversold').value),
+    sma_rsi_overbought: Number(document.getElementById('cfg_sma_rsi_overbought').value),
     sma_tp_points: Number(document.getElementById('cfg_sma_tp_points').value),
     sma_sl_points: Number(document.getElementById('cfg_sma_sl_points').value),
     sma_trailing_points: Number(document.getElementById('cfg_sma_trailing_points').value),
@@ -2085,6 +2270,8 @@ window.addEventListener('pointerdown', unlockSmaNotificationSound, { once: true 
 loadState(currentTradePage);
 loadChart();
 loadNews();
+renderDashboardClock();
+setInterval(renderDashboardClock, 1000);
 setInterval(refreshMarket, 3000);
 setInterval(loadChart, 30000);
 setInterval(loadNews, 300000);
