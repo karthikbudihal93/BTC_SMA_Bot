@@ -121,7 +121,7 @@
       backdrop-filter: blur(18px);
     }
     .brand { display: flex; align-items: center; gap: 14px; min-width: 280px; text-transform: uppercase; }
-    .brand-logo { width: 76px; height: 76px; border-radius: 0; object-fit: contain; display: block; filter: drop-shadow(0 0 14px rgba(85,216,255,.28)); background: transparent; }
+    .brand-logo { width: 96px; height: 96px; flex-shrink: 0; border-radius: 0; object-fit: contain; display: block; filter: drop-shadow(0 0 14px rgba(85,216,255,.28)); background: transparent; }
     .brand-copy { display: grid; gap: 2px; line-height: 1; }
     .brand-title { font-size: 22px; font-weight: 900; letter-spacing: .04em; color: #f5fbff; }
     .brand-title .accent { color: var(--green); }
@@ -289,7 +289,7 @@
       .layout { grid-template-columns: 1fr; }
       .topbar { align-items: flex-start; }
       .brand { min-width: 0; }
-      .brand-logo { width: 64px; height: 64px; }
+      .brand-logo { width: 80px; height: 80px; }
       .brand-title { font-size: 19px; }
       .brand-subtitle { font-size: 9px; letter-spacing: .22em; white-space: normal; }
       .topbar-right { flex: 0 0 100%; width: 100%; margin-left: 0; align-items: center; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
@@ -301,6 +301,43 @@
       .calendar-weekdays { display: none; }
       .coin-orbit { width: 170px; height: 170px; opacity: .45; right: -35px; bottom: 8vh; }
     }
+    .chart-panel { min-width: 0; }
+    .chart-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chart-toolbar h2 { margin: 0 auto 0 0; }
+    .chart-toolbar select { width: 68px; padding: 5px; }
+    .chart-tool { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 5px; border-radius: 4px; }
+    .chart-tool img { width: 17px; height: 17px; filter: invert(1); opacity: .8; }
+    .chart-toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+    .chart-toggle input { width: 14px; height: 14px; margin: 0; }
+    .chart-ohlc { min-height: 36px; font-size: 12px; color: #bdcbd6; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .chart-host { position: relative; width: 100%; height: 430px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #090e13; }
+    .chart-host canvas { background: none; border: 0; border-radius: 0; box-shadow: none; }
+    .chart-levels { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 24px; padding-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .chart-levels span { white-space: nowrap; }
+    .chart-status { min-height: 18px; margin-top: 5px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+    .chart-status[data-error="true"] { color: var(--amber); }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+      main { min-width: 0; }
+      .topbar { min-width: 0; max-width: 100vw; }
+      .topbar-right { min-width: 0; }
+      .chart-host { height: 360px; }
+    }
+    .signal-history { min-width: 0; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+    .signal-history-head, .signal-history-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .signal-history-head h2 { margin: 0; }
+    .signal-history-head label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .signal-history-head select { width: auto; max-width: 240px; min-height: 34px; }
+    .signal-history-head button, .signal-history-footer button { width: 36px; height: 36px; padding: 6px; flex: 0 0 36px; }
+    .signal-history-head button img { display: block; margin: auto; filter: invert(1); }
+    .signal-history-scroll { max-width: 100%; max-height: 480px; overflow: auto; margin: 12px 0; }
+    .signal-history-scroll table { width: 100%; min-width: 900px; }
+    .signal-history-scroll th, .signal-history-scroll td { white-space: nowrap; font-size: 12px; }
+    .signal-history-scroll th { position: sticky; top: 0; background: #091522; z-index: 1; }
+    .signal-history-footer > span { flex: 1 1 180px; overflow-wrap: anywhere; }
+    .signal-history-footer [data-error="true"] { color: #ffbd69; }
+    .signal-history-buy { color: #00d897; }
+    .signal-history-sell { color: #ff6578; }
   </style>
 </head>
 <body>
@@ -319,7 +356,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <img class="brand-logo" src="{{ url_for('static', filename='logo-cutout.png', v='20260612-cutout') }}" alt="ALGO Trading Bot logo">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo-cutout.png', v='20261022-matching-lucid-gold') }}" alt="Kode &amp; Kandles logo">
       <div class="brand-copy">
         <div class="brand-title">ALGO<span class="accent">BOT</span></div>
         <div class="brand-subtitle">BTC COCKPIT</div>
@@ -385,9 +422,20 @@
         </div>
 
         <div class="grid columns" style="margin-top:14px">
-          <div class="card">
-            <h2>Live Chart</h2>
-            <canvas id="chart" width="900" height="300"></canvas>
+          <div class="card chart-panel" id="chartPanel">
+            <div class="chart-toolbar">
+              <h2 id="chartSymbol">BTCUSD</h2>
+              <select id="chartTimeframe" aria-label="Chart timeframe"><option>M1</option><option selected>M3</option><option>M5</option><option>M15</option><option>H1</option></select>
+              <label class="chart-toggle"><input type="checkbox" id="chartMA" checked>MA 9</label>
+              <button class="chart-tool" id="chartZoomIn" title="Zoom in" aria-label="Zoom in"><img src="{{ url_for('static', filename='vendor/zoom-in.svg') }}" alt=""></button>
+              <button class="chart-tool" id="chartZoomOut" title="Zoom out" aria-label="Zoom out"><img src="{{ url_for('static', filename='vendor/zoom-out.svg') }}" alt=""></button>
+              <button class="chart-tool" id="chartFit" title="Fit candles and trade levels" aria-label="Fit chart"><img src="{{ url_for('static', filename='vendor/focus.svg') }}" alt=""></button>
+              <button class="chart-tool" id="chartRefresh" title="Refresh chart" aria-label="Refresh chart"><img src="{{ url_for('static', filename='vendor/refresh-cw.svg') }}" alt=""></button>
+            </div>
+            <div class="chart-ohlc" id="chartOHLC">BTCUSD M3</div>
+            <div id="chart" class="chart-host" role="img" aria-label="Live candlestick chart with entry, stop-loss and take-profit levels"></div>
+            <div class="chart-levels" id="chartLevels"></div>
+            <div class="chart-status" id="chartStatus" role="status">Loading market candles...</div>
           </div>
           <div class="card">
             <h2>Quick Controls</h2>
@@ -421,6 +469,24 @@
           <div class="big-signal" id="signalBig">Neutral</div>
           <p class="sub" id="signalDetails">Waiting for candles.</p>
           <div class="signal-checks" id="signalChecks"></div>
+        </div>
+        <div class="signal-history" id="tradeSignalHistory">
+          <div class="signal-history-head">
+            <h2>Trade Signals</h2><span class="sub">Last 5 days</span>
+            <label>Strategy <select data-history-strategy aria-label="Signal log strategy"><option value="">All strategies</option></select></label>
+            <label>Signal <select data-history-side aria-label="Signal log side"><option value="">BUY + SELL</option><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
+            <button type="button" data-history-refresh title="Refresh signal log" aria-label="Refresh signal log"><img src="{{ url_for('static', filename='vendor/refresh-cw.svg') }}" alt="" width="16" height="16"></button>
+          </div>
+          <div class="signal-history-scroll">
+            <table><thead><tr><th>Detected (IST)</th><th>Symbol</th><th>Strategy</th><th>Timeframe</th><th>Signal</th><th>Signal Candle (Source)</th><th>Price</th><th>Mode</th></tr></thead>
+              <tbody data-history-rows><tr><td colspan="8" class="sub">No trade signals recorded</td></tr></tbody>
+            </table>
+          </div>
+          <div class="signal-history-footer">
+            <span class="sub" data-history-status role="status" aria-live="polite"></span>
+            <button type="button" data-history-previous title="Previous page" aria-label="Previous signal page" disabled>&larr;</button>
+            <button type="button" data-history-next title="Next page" aria-label="Next signal page" disabled>&rarr;</button>
+          </div>
         </div>
       </section>
 
@@ -729,6 +795,8 @@
   </div>
 </div>
 
+<script src="{{ url_for('static', filename='vendor/dist/lightweight-charts.standalone.production.js') }}"></script>
+<script src="{{ url_for('static', filename='market_chart.js', v='20261021') }}"></script>
 <script>
 let appState = null;
 let appConfig = null;
@@ -1088,6 +1156,7 @@ function showPanel(id, el) {
   document.getElementById(id).classList.add('active');
   el.classList.add('active');
   if (id === 'news') loadNews();
+  if (id === 'signals') window.tradeSignalHistory?.refresh(true);
 }
 
 function escapeHtml(value) {
@@ -1364,6 +1433,13 @@ function render(data) {
   const markets = data.markets || s.markets || {};
   const acct = s.account || {};
   const sig = s.signals || {};
+  const dailyStop = cfg.daily_stop_loss_status || s.daily_stop_loss || sig.daily_stop_loss || {};
+  const dailyBlocked = Boolean(dailyStop.blocked);
+  const dailyRiskUnavailable = dailyBlocked && dailyStop.ready === false;
+  const dailyBlockedLabel = dailyRiskUnavailable ? 'RISK CHECK BLOCKED' : 'DAILY LOSS BLOCKED';
+  const dailyBlockedMessage = dailyBlocked ? (dailyStop.reason || (dailyRiskUnavailable ?
+    'Daily loss safety check unavailable; new entries blocked.' :
+    `Daily stop-loss limit reached: $${money(dailyStop.loss_usd)} / $${money(dailyStop.limit_usd)}; new entries blocked until 12:00 AM IST`)) : '';
   const dashboardAtr = s.dashboard_atr || {};
   const strategyMode = String(sig.strategy || cfg.strategy_mode || 'ema').toLowerCase();
   const strategyLabel = sig.strategy_label || (strategyMode === 'kattyy' ? 'Kattyy Breakout' : strategyMode === 'codex' ? 'Codex Scalper' : strategyMode === 'sma50' ? 'SMA50' : strategyMode === 'liquidity_sweep' ? 'Liquidity Sweep' : strategyMode === 'adaptive_supertrend' ? 'Adaptive SuperTrend' : 'EMA / RSI');
@@ -1420,13 +1496,13 @@ function render(data) {
   const cooldownActive = strategyMode === 'sma50' && (Boolean(cooldown.active) || sig.cooldown_gate === 'blocked');
   const cooldownSeconds = cooldown.remaining_seconds ?? sig.cooldown_remaining_seconds ?? 0;
   const cooldownMessage = cooldownActive ? `SMA50 cooldown ${durationText(cooldownSeconds)} remaining` : '';
-  const signalLabel = cooldownActive ? 'BLOCKED' : (timingBlocked ? 'TIME BLOCKED' : (sig.combined || 'neutral').toUpperCase());
-  const signalMessage = cooldownMessage || currentTimingBlockedMessage || timingBlockedMessage || sig.reason || 'waiting';
+  const signalLabel = dailyBlocked ? dailyBlockedLabel : (cooldownActive ? 'BLOCKED' : (timingBlocked ? 'TIME BLOCKED' : (sig.combined || 'neutral').toUpperCase()));
+  const signalMessage = dailyBlockedMessage || cooldownMessage || currentTimingBlockedMessage || timingBlockedMessage || sig.reason || 'waiting';
   setText('signal', signalLabel);
   setText('signalBig', signalLabel);
   setText('reason', signalMessage);
   setText('signalDetails', `${signalMessage || (strategyMode === 'sma50' ? (sig.sma_step_status || sig.reason || 'waiting') : (sig.reason || 'waiting'))} | ${strategyLabel}`);
-  if (strategyMode === 'sma50') {
+  if (strategyMode === 'sma50' && !dailyBlocked) {
     setText('signalBig', cooldownActive ? 'BLOCKED' : (currentTimeBlocked ? 'TIME BLOCKED' : 'SMA50 SIGNALS'));
     setText('signalDetails', cooldownActive ? `${cooldownMessage} | SMA50` : (currentTimeBlocked ? `${currentTimingBlockedMessage} | SMA50` : 'BTCUSD monitored | SMA50'));
   }
@@ -1460,18 +1536,19 @@ function render(data) {
   renderOpenPositionBoard(s, cfg, trail);
   renderSignalChecks(sig, cfg, trail, markets, currentViewSymbol);
 
-  document.getElementById('runDot').className = 'dot ' + (s.running ? 'on' : s.last_error ? 'warn' : '');
+  document.getElementById('runDot').className = 'dot ' + (dailyBlocked ? 'warn' : s.running ? 'on' : s.last_error ? 'warn' : '');
   document.getElementById('btn-start').classList.toggle('dimmed', Boolean(s.running));
-  setText('runText', s.running ? 'Running' : s.status || 'Idle');
+  setText('runText', dailyBlocked ? (dailyRiskUnavailable ? 'Risk Check Blocked' : 'Daily Loss Blocked') : s.running ? 'Running' : s.status || 'Idle');
   document.getElementById('modePaper').classList.toggle('active', cfg.mode !== 'live');
   document.getElementById('modeLive').classList.toggle('active', cfg.mode === 'live');
   updateStrategySettingsView(strategyMode);
-  showBanner(s.last_error || s.blocked_reason || (!cfg.allow_live_trading && cfg.mode === 'live' ? 'Live mode selected, but live trading is blocked in config.' : ''));
+  showBanner(s.last_error || dailyBlockedMessage || s.blocked_reason || (!cfg.allow_live_trading && cfg.mode === 'live' ? 'Live mode selected, but live trading is blocked in config.' : ''));
 
-  document.getElementById('chart').parentElement.style.display = '';
+  document.getElementById('chartPanel').style.display = '';
   document.getElementById('quickToolbar').style.opacity = '1';
 
   fillSettings(cfg);
+  getMarketChart()?.updateState(s, cfg);
   renderPositions(s.positions || [], s.paper_position, s);
   renderTrades(data.trade_page || {items: data.trades || [], page: currentTradePage, page_size: tradePageSize, total: (data.trades || []).length, pages: 1});
 }
@@ -2217,43 +2294,19 @@ function renderBacktest(summary, trades) {
 }
 
 async function loadChart() {
-  try {
-    const data = await api(`/api/candles?symbol=${encodeURIComponent(currentViewSymbol)}`);
-    drawChart(data.candles || []);
-  } catch (err) {
-    showBanner(err.message);
-  }
+  if (document.hidden || currentViewSymbol === 'BOTH') return;
+  await getMarketChart()?.refresh();
 }
 
-function drawChart(rows) {
-  const canvas = document.getElementById('chart');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  if (!rows.length) return;
-  const pad = 28;
-  const highs = rows.map(r => r.high);
-  const lows = rows.map(r => r.low);
-  const max = Math.max(...highs);
-  const min = Math.min(...lows);
-  const w = (canvas.width - pad * 2) / rows.length;
-  const y = v => pad + (max - v) / (max - min || 1) * (canvas.height - pad * 2);
-  ctx.strokeStyle = 'rgba(255,255,255,.08)';
-  ctx.beginPath();
-  for (let i=0;i<5;i++) {
-    const yy = pad + i * (canvas.height - pad * 2) / 4;
-    ctx.moveTo(pad, yy); ctx.lineTo(canvas.width - pad, yy);
+let marketChart = null;
+function getMarketChart() {
+  if (!marketChart && window.MarketChart) {
+    marketChart = new window.MarketChart(
+      timeframe => api(`/api/candles?symbol=${encodeURIComponent(currentViewSymbol)}&timeframe=${encodeURIComponent(timeframe)}&count=400`),
+      {symbol: 'BTCUSD', timeframe: 'M3', defaultOffset: 3, quantityUnit: 'lot', volumeLabel: 'Tick volume'}
+    );
   }
-  ctx.stroke();
-  rows.forEach((r, i) => {
-    const x = pad + i * w + w / 2;
-    const up = r.close >= r.open;
-    ctx.strokeStyle = up ? '#30d158' : '#ff453a';
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.beginPath(); ctx.moveTo(x, y(r.high)); ctx.lineTo(x, y(r.low)); ctx.stroke();
-    const top = y(Math.max(r.open, r.close));
-    const bot = y(Math.min(r.open, r.close));
-    ctx.fillRect(x - Math.max(2, w*.3), top, Math.max(3, w*.6), Math.max(2, bot - top));
-  });
+  return marketChart;
 }
 
 currentViewSymbol = readViewSymbol();
@@ -2273,8 +2326,10 @@ loadNews();
 renderDashboardClock();
 setInterval(renderDashboardClock, 1000);
 setInterval(refreshMarket, 3000);
-setInterval(loadChart, 30000);
+setInterval(loadChart, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadChart(); });
 setInterval(loadNews, 300000);
 </script>
+<script src="{{ url_for('static', filename='signal_history.js', v='20261022') }}"></script>
 </body>
 </html>

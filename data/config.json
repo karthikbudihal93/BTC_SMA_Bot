@@ -9,7 +9,7 @@
   "rsi_signal_overbought": 73,
   "mode": "live",
   "allow_live_trading": true,
-  "strategy_mode": "liquidity_sweep",
+  "strategy_mode": "sma50",
   "daily_stop_loss_limit_usd": 50,
   "sl_pct": 0.2,
   "trailing_sl_pct": 60,
@@ -97,7 +97,7 @@
   "sma_source": "close",
   "sma_offset": 0,
   "sma_tp_points": 450,
-  "sma_sl_points": 120,
+  "sma_sl_points": 200,
   "sma_trailing_points": 250,
   "sma_point_size": 1,
   "sma_confirm_points": 67,
@@ -120,8 +120,8 @@
     {
       "enabled": true,
       "label": "Block 1",
-      "start": "03:00",
-      "end": "06:00"
+      "start": "00:00",
+      "end": "05:00"
     },
     {
       "enabled": false,
@@ -130,13 +130,13 @@
       "end": "02:00"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "label": "Block 3",
       "start": "03:00",
       "end": "04:00"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "label": "Block 4",
       "start": "09:00",
       "end": "12:00"
@@ -177,7 +177,7 @@
   "liquidity_break_pips": 0.1,
   "liquidity_require_close_back": true,
   "liquidity_use_volume_sweep": false,
-  "liquidity_sweep_volume_threshold": 20.0,
+  "liquidity_sweep_volume_threshold": 20,
   "liquidity_show_sweeps": true,
   "liquidity_show_buy_sell": true,
   "liquidity_buy_above_sweep_high": true,
@@ -194,8 +194,8 @@
   "liquidity_restriction4": "1800-1900",
   "liquidity_restriction5_enabled": false,
   "liquidity_restriction5": "1900-2000",
-  "liquidity_sl_distance": 120.0,
-  "liquidity_tp_distance": 450.0,
-  "liquidity_trailing_activation": 250.0,
-  "liquidity_trailing_distance": 250.0
+  "liquidity_sl_distance": 120,
+  "liquidity_tp_distance": 450,
+  "liquidity_trailing_activation": 250,
+  "liquidity_trailing_distance": 250
 }

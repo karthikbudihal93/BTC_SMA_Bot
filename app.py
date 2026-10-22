@@ -28,6 +28,7 @@ import adaptive_supertrend_strategy
 import codex_strategy
 import kattyy_strategy
 import liquidity_sweep_strategy
+from signal_history import SignalHistory
 from Stratergy.zero_lag_trend_signals import ZeroLagTrendSignals
 from tradingview_atr import latest_atr
 
@@ -5028,6 +5029,7 @@ def refresh_market_symbol(symbol: str, auto_trade: bool = False) -> dict[str, An
             active_ids = {str(pos.get("id")) for pos in active_positions if pos.get("id") is not None}
             sync_missing_live_exits(read_trade_store(), active_ids=active_ids)
         signal = calculate_signal(df, symbol)
+        record_trade_signal(signal, df, symbol)
         trade_allowed, trade_status_error = mt5_terminal_trade_status()
         if trailing_enabled():
             prune_trail_marks([pos.get("id") for pos in positions])
@@ -5095,6 +5097,7 @@ def preview_market_symbol(symbol: str) -> dict[str, Any]:
         tick = latest_tick(symbol)
         df = candles(symbol, strategy_timeframe(), strategy_candle_count())
         signal = calculate_signal(df, symbol)
+        record_trade_signal(signal, df, symbol)
         positions = market_state["positions"]
         market_state.update(
             {
@@ -5330,6 +5333,39 @@ def bot_loop() -> None:
 def index():
     return render_template("index.html")
 
+
+signal_history_store = SignalHistory(LOGS_DIR / "trade_signals.sqlite3")
+
+
+def record_trade_signal(signal, frame, symbol):
+    """Observe existing detector output before execution gates can change it."""
+    try:
+        candle_time = None
+        if frame is not None and not frame.empty and "time" in frame:
+            index = -1 if signal.get("strategy") == "ema" or len(frame) == 1 else -2
+            candle_time = frame.iloc[index]["time"]
+        signal_history_store.record(signal, symbol, config.get("strategy_mode"),
+                                    strategy_timeframe(), config.get("mode"), candle_time)
+    except Exception as exc:
+        # Audit I/O must never interrupt protection or order handling.
+        signal_history_store.last_error = "Signal history write failed: " + str(exc)
+
+
+@app.get("/api/signal_history")
+def api_signal_history():
+    try:
+        symbol = request.args.get("symbol") or None
+        if symbol in ("BOTH", "ALL"):
+            symbol = None
+        result = signal_history_store.page(
+            page=int(request.args.get("page", 1)), page_size=int(request.args.get("page_size", 50)),
+            symbol=symbol, strategy=request.args.get("strategy") or None,
+            side=request.args.get("side") or None)
+        return jsonify({"ok": True, **result})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"ok": False, "error": "Signal history is unavailable; check disk access."}), 503
 
 @app.get("/api/state")
 def api_state():
@@ -5623,7 +5659,12 @@ def api_candles():
         symbol = requested_view_symbol()
         if symbol == "BOTH":
             symbol = configured_run_symbols()[0] if configured_run_symbols() else "BTCUSD"
-        df = candles(symbol, strategy_timeframe(), strategy_candle_count())
+        timeframe = str(request.args.get("timeframe") or strategy_timeframe()).upper()
+        if timeframe not in TIMEFRAMES:
+            return jsonify({"ok": False, "error": "Unsupported chart timeframe"}), 400
+        count = max(120, min(1200, request.args.get("count", 400, type=int) or 400))
+        df = candles(symbol, timeframe, count)
+        offset = float(config.get("mt5_server_utc_offset_hours", 3) or 0)
         rows = [
             {
                 "time": row.time.isoformat(),
@@ -5631,10 +5672,14 @@ def api_candles():
                 "high": float(row.high),
                 "low": float(row.low),
                 "close": float(row.close),
+                "volume": float(getattr(row, "tick_volume", 0)),
+                "epoch": int(row.time.timestamp() - offset * 3600),
             }
-            for row in df.tail(120).itertuples()
+            for row in df.tail(count).itertuples()
         ]
-        return jsonify({"ok": True, "candles": rows})
+        return jsonify({"ok": True, "candles": rows, "symbol": symbol, "display_symbol": symbol, "timeframe": timeframe,
+                        "server_utc_offset_hours": offset, "display_timezone": "Asia/Kolkata", "volume_type": "tick",
+                        "quantity_unit": "lot", "min_move": 0.01, "supported_timeframes": list(TIMEFRAMES), "fetched_at": utc_now()})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
 
@@ -5643,6 +5688,7 @@ def public_config() -> dict[str, Any]:
     hidden = {"mt5_password", "vantage_password"}
     public = {k: v for k, v in config.items() if k not in hidden}
     public["active_signal_timeframe"] = strategy_timeframe()
+    public["daily_stop_loss_status"] = daily_stop_loss_status()
     public["has_vantage_password"] = bool(config.get("vantage_password"))
     return public
 
@@ -5671,11 +5717,13 @@ def startup_tasks() -> None:
 def main() -> None:
     load_config()
     load_trades()
+    signal_history_store.start_cleanup()
     threading.Timer(2.0, startup_tasks).start()
     app.run(host="127.0.0.1", port=5050, debug=False, use_reloader=False)
 
 
 atexit.register(stop_tick_worker)
+atexit.register(signal_history_store.stop_cleanup)
 atexit.register(stop_candle_worker)
 atexit.register(mt5_disconnect)
 
