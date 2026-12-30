@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.request
 from bisect import bisect_right
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -356,6 +357,8 @@ bot_state: dict[str, Any] = {
     "markets": {},
 }
 dashboard_atr_cache: dict[str, Any] = {"key": None, "fetched_at": 0.0, "data": {}}
+dashboard_atr_lock = threading.Lock()
+dashboard_atr_refreshing = False
 market_news_cache: dict[str, Any] = {"fetched_at": 0.0, "data": {}}
 
 
@@ -363,30 +366,41 @@ def utc_now() -> str:
     return india_now().isoformat(timespec="seconds")
 
 
+def fetch_dashboard_atr(key: tuple[str, str, int]) -> None:
+    global dashboard_atr_refreshing
+    symbol, timeframe, length = key
+    try:
+        try:
+            data = latest_atr(symbol=symbol, timeframe=timeframe, length=length)
+            data["ok"] = True
+        except Exception as exc:
+            data = {"ok": False, "symbol": symbol, "timeframe": timeframe,
+                    "length": length, "error": str(exc)}
+        with dashboard_atr_lock:
+            dashboard_atr_cache.update(key=key, fetched_at=time.monotonic(), data=data)
+        with state_lock:
+            bot_state["dashboard_atr"] = data
+    finally:
+        with dashboard_atr_lock:
+            dashboard_atr_refreshing = False
+
+
 def refresh_dashboard_atr(force: bool = False) -> dict[str, Any]:
+    global dashboard_atr_refreshing
     symbol = str(config.get("atr_dashboard_symbol", "BTCUSDT") or "BTCUSDT").upper()
     timeframe = str(config.get("atr_dashboard_timeframe", "3m") or "3m")
     length = int(config.get("atr_dashboard_length", 10) or 10)
     key = (symbol, timeframe, length)
-    now = time.time()
-    cached = dashboard_atr_cache.get("data") or {}
-    if not force and dashboard_atr_cache.get("key") == key and cached and now - float(dashboard_atr_cache.get("fetched_at", 0.0) or 0.0) < 30:
+    with dashboard_atr_lock:
+        cached = dashboard_atr_cache["data"] if dashboard_atr_cache["key"] == key else {}
+        expired = time.monotonic() - dashboard_atr_cache["fetched_at"] >= 30
+        if (force or not cached or expired) and not dashboard_atr_refreshing:
+            dashboard_atr_refreshing = True
+            try:
+                threading.Thread(target=fetch_dashboard_atr, args=(key,), daemon=True).start()
+            except RuntimeError:
+                dashboard_atr_refreshing = False
         return cached
-    try:
-        data = latest_atr(symbol=symbol, timeframe=timeframe, length=length)
-        data["ok"] = True
-    except Exception as exc:
-        data = {
-            "ok": False,
-            "symbol": symbol,
-            "timeframe": timeframe,
-            "length": length,
-            "error": str(exc),
-        }
-    dashboard_atr_cache.update({"key": key, "fetched_at": now, "data": data})
-    with state_lock:
-        bot_state["dashboard_atr"] = data
-    return data
 
 
 def parse_event_datetime(value: Any) -> dt.datetime | None:
@@ -1035,24 +1049,41 @@ def build_calendar_summary(display_trades: list[dict[str, Any]]) -> dict[str, An
     return {"days": days}
 
 
+candle_atr_cache: dict[Path, tuple[tuple[int, ...], tuple[list[dt.datetime], list[float]]]] = {}
+candle_atr_lock = threading.Lock()
+
+
 def candle_atr_series(symbol: Any) -> tuple[list[dt.datetime], list[float]]:
-    sym = normalize_market_symbol(symbol)
-    path = candle_csv_path(sym, "M1")
-    if not path.exists():
-        return [], []
-    times: list[dt.datetime] = []
-    values: list[float] = []
-    for row in read_candle_rows(path):
-        atr = number_value(row.get("atr"))
-        if atr is None:
-            continue
+    path = candle_csv_path(normalize_market_symbol(symbol), "M1")
+    with candle_atr_lock:
         try:
-            row_dt = dt.datetime.fromisoformat(f"{row.get('date')}T{str(row.get('time'))[:5]}:00").replace(tzinfo=INDIA_TZ)
-        except Exception:
-            continue
-        times.append(row_dt)
-        values.append(round(atr, 2))
-    return times, values
+            with path.open("r", encoding="utf-8", newline="") as file:
+                info = os.fstat(file.fileno())
+                version = (info.st_ino, info.st_mtime_ns, info.st_size)
+                cached = candle_atr_cache.get(path)
+                if cached and cached[0] == version:
+                    return cached[1]
+
+                times: list[dt.datetime] = []
+                values: list[float] = []
+                for row in normalized_candle_rows(csv.DictReader(file)):
+                    atr = number_value(row["atr"])
+                    if atr is None:
+                        continue
+                    try:
+                        stamp = dt.datetime.fromisoformat(
+                            f"{row['date']}T{row['time'][:5]}:00"
+                        ).replace(tzinfo=INDIA_TZ)
+                    except ValueError:
+                        continue
+                    times.append(stamp)
+                    values.append(round(atr, 2))
+        except (OSError, UnicodeError, csv.Error):
+            return [], []
+
+        series = (times, values)
+        candle_atr_cache[path] = (version, series)
+        return series
 
 
 def candle_atr_at_or_before(symbol: Any, event_time: Any, series: tuple[list[dt.datetime], list[float]] | None = None) -> float | None:
@@ -1540,41 +1571,39 @@ def candle_key(row: dict[str, Any]) -> tuple[str, str]:
     return "", ""
 
 
-def read_candle_rows(path: Path) -> list[dict[str, str]]:
-    rows = []
-    for row in read_csv_rows(path):
+def normalized_candle_rows(rows: Iterable[dict[str, str]]) -> Iterator[dict[str, str]]:
+    for row in rows:
         try:
             if row.get("date") and "T" in str(row.get("date")):
                 date_s, time_s = candle_key(row)
-                rows.append(
-                    {
-                        "date": date_s,
-                        "time": time_s,
-                        "open": str(float(row.get("time") or 0.0)),
-                        "high": str(float(row.get("open") or 0.0)),
-                        "low": str(float(row.get("high") or 0.0)),
-                        "close": str(float(row.get("low") or 0.0)),
-                        "volume": candle_volume_value(row.get("close"), row.get("volume")),
-                        "atr": format_optional_float(row.get("atr"), 4),
-                    }
-                )
-                continue
-            date_s, time_s = candle_key(row)
-            rows.append(
-                {
+                yield {
                     "date": date_s,
                     "time": time_s,
-                    "open": str(float(row.get("open") or 0.0)),
-                    "high": str(float(row.get("high") or 0.0)),
-                    "low": str(float(row.get("low") or 0.0)),
-                    "close": str(float(row.get("close") or 0.0)),
-                    "volume": str(row.get("volume") or row.get("tick_volume") or ""),
+                    "open": str(float(row.get("time") or 0.0)),
+                    "high": str(float(row.get("open") or 0.0)),
+                    "low": str(float(row.get("high") or 0.0)),
+                    "close": str(float(row.get("low") or 0.0)),
+                    "volume": candle_volume_value(row.get("close"), row.get("volume")),
                     "atr": format_optional_float(row.get("atr"), 4),
                 }
-            )
+                continue
+            date_s, time_s = candle_key(row)
+            yield {
+                "date": date_s,
+                "time": time_s,
+                "open": str(float(row.get("open") or 0.0)),
+                "high": str(float(row.get("high") or 0.0)),
+                "low": str(float(row.get("low") or 0.0)),
+                "close": str(float(row.get("close") or 0.0)),
+                "volume": str(row.get("volume") or row.get("tick_volume") or ""),
+                "atr": format_optional_float(row.get("atr"), 4),
+            }
         except Exception:
             continue
-    return rows
+
+
+def read_candle_rows(path: Path) -> list[dict[str, str]]:
+    return list(normalized_candle_rows(read_csv_rows(path)))
 
 
 def ensure_candle_schema(path: Path) -> None:
@@ -1784,6 +1813,22 @@ def ensure_historical_btcusd_candles(months: int = 6) -> dict[str, Any]:
     return {"ok": True, "source": "mt5_history", "rows": len(read_candle_rows(path)), "path": str(path)}
 
 
+def recent_tick_rows(path: Path) -> list[dict[str, str]]:
+    # Tick fields written by append_tick_row contain no embedded line breaks.
+    try:
+        with path.open("rb") as file:
+            end = file.seek(0, os.SEEK_END)
+            offset = max(0, end - 4096)
+            file.seek(offset)
+            lines = file.read(end - offset).splitlines()
+    except FileNotFoundError:
+        return []
+    # The first line is either the header or a partial record.
+    return list(csv.DictReader(
+        (line.decode("utf-8") for line in lines[1:][-5:]), fieldnames=TICK_FIELDS
+    ))
+
+
 def append_tick_row(symbol: str, tick: dict[str, Any]) -> bool:
     global last_tick_csv_key
     ensure_dirs()
@@ -1802,8 +1847,7 @@ def append_tick_row(symbol: str, tick: dict[str, Any]) -> bool:
         "source_time": tick.get("time") or "",
     }
     if last_tick_csv_key is None:
-        rows = read_csv_rows(TICK_CSV_FILE)
-        if rows and any(r.get("date") == date_s and r.get("time") == time_s and r.get("symbol") == symbol for r in rows[-5:]):
+        if any((row["date"], row["time"], row["symbol"]) == key for row in recent_tick_rows(TICK_CSV_FILE)):
             last_tick_csv_key = key
             return False
     with TICK_CSV_FILE.open("a", encoding="utf-8", newline="") as f:
@@ -5367,6 +5411,34 @@ def api_signal_history():
     except Exception:
         return jsonify({"ok": False, "error": "Signal history is unavailable; check disk access."}), 503
 
+@app.get("/api/monitor/state")
+def api_monitor_state():
+    """Serve the trading loop's cached state without journal work or MT5 calls."""
+    symbol = requested_view_symbol()
+    fields = ("running", "status", "mode", "run_scope", "strategy_mode", "last_update",
+              "account", "positions", "positions_all", "paper_positions", "paper_position",
+              "daily_stop_loss", "last_error", "blocked_reason", "trade_status_error")
+    with state_lock:
+        state = {field: bot_state.get(field) for field in fields}
+        market = (bot_state.get("markets") or {}).get(symbol) or {}
+        for field in ("bid", "ask", "price", "signals"):
+            state[field] = market.get(field, bot_state.get(field))
+    # The dashboard may poll while trading is idle. An old broker snapshot
+    # must not be treated as fresh merely because the HTTP endpoint responded.
+    account = state.get("account")
+    if not isinstance(account, dict):
+        account = {}
+    state["account"] = {field: account[field] for field in
+                        ("balance", "equity", "profit", "free_margin", "currency") if field in account}
+    try:
+        captured = dt.datetime.fromisoformat(str(state["last_update"]))
+        age = (dt.datetime.now(dt.timezone.utc) - captured).total_seconds()
+        state["account"]["stale"] = not account or not 0 <= age <= 45
+    except (TypeError, ValueError):
+        state["account"]["stale"] = True
+    return jsonify(ok=True, state=state)
+
+
 @app.get("/api/state")
 def api_state():
     page = request.args.get("page", 1, type=int)
@@ -5470,6 +5542,16 @@ def api_backtest():
         return jsonify({"ok": False, "error": str(exc)}), 500
 
 
+def tick_row_count(path: Path) -> int:
+    try:
+        with path.open("r", encoding="utf-8", newline="") as file:
+            reader = csv.reader(file)
+            next(reader, None)
+            return sum(1 for row in reader if row)
+    except (OSError, UnicodeError, csv.Error):
+        return 0
+
+
 @app.get("/api/market_data_status")
 def api_market_data_status():
     candle_path = candle_csv_path("BTCUSD", "M1")
@@ -5478,7 +5560,7 @@ def api_market_data_status():
             "ok": True,
             "tick_csv": str(TICK_CSV_FILE),
             "candle_csv": str(candle_path),
-            "tick_rows": max(0, len(read_csv_rows(TICK_CSV_FILE))),
+            "tick_rows": tick_row_count(TICK_CSV_FILE),
             "candle_rows": max(0, len(read_candle_rows(candle_path))),
             "tick_worker": bool(tick_thread and tick_thread.is_alive()),
             "candle_worker": bool(candle_thread and candle_thread.is_alive()),

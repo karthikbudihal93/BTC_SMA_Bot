@@ -209,3 +209,12 @@
   }
   window.MarketChart = MarketChart;
 })();
+
+// Also apply the master header sizing when Flask has cached an older template.
+(() => {
+  if (document.getElementById('goldCompactHeaderStyle')) return;
+  const link = document.createElement('link');
+  link.id = 'goldCompactHeaderStyle'; link.rel = 'stylesheet';
+  link.href = '/static/gold_compact_header.css?v=20261028';
+  document.head.append(link);
+})();

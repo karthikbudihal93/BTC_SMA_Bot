@@ -51,8 +51,8 @@
   "adaptive_st_high_vol_percentile": 0.75,
   "adaptive_st_medium_vol_percentile": 0.5,
   "adaptive_st_low_vol_percentile": 0.25,
-  "candle_timeframe": "M3",
-  "sma_timeframe": "M3",
+  "candle_timeframe": "M5",
+  "sma_timeframe": "M5",
   "candle_count": 160,
   "poll_seconds": 3,
   "max_open_positions": 1,
@@ -121,7 +121,7 @@
       "enabled": true,
       "label": "Block 1",
       "start": "00:00",
-      "end": "05:00"
+      "end": "06:00"
     },
     {
       "enabled": false,

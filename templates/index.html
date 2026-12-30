@@ -339,6 +339,7 @@
     .signal-history-buy { color: #00d897; }
     .signal-history-sell { color: #ff6578; }
   </style>
+<link id="goldCompactHeaderStyle" rel="stylesheet" href="{{ url_for('static', filename='gold_compact_header.css', v='20261028') }}">
 </head>
 <body>
 <div class="market-bg" aria-hidden="true">
@@ -2233,6 +2234,8 @@ async function refreshMarket() {
     render(data);
   } catch (err) {
     showBanner(err.message);
+  } finally {
+    window.setTimeout(refreshMarket, 3000);
   }
 }
 async function manualOrder(type) {
@@ -2325,7 +2328,7 @@ loadChart();
 loadNews();
 renderDashboardClock();
 setInterval(renderDashboardClock, 1000);
-setInterval(refreshMarket, 3000);
+window.setTimeout(refreshMarket, 3000);
 setInterval(loadChart, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadChart(); });
 setInterval(loadNews, 300000);
